@@ -178,6 +178,10 @@ func TestServer_failures(t *testing.T) {
 		"invalid call": {
 			fails(command.ErrInvalidCall), stationId, codes.InvalidArgument,
 		},
+		"not accepted": {
+			fails(command.ErrNotAccepted), stationId,
+			codes.FailedPrecondition,
+		},
 		"no answer": {
 			fails(command.ErrNoAnswer), stationId, codes.DeadlineExceeded,
 		},

@@ -115,6 +115,39 @@ func TestChargingStation_MaySend(t *testing.T) {
 	}
 }
 
+// B02.FR.05 and B03.FR.03.
+func TestChargingStation_MayReceive(t *testing.T) {
+	t.Parallel()
+
+	const (
+		trigger = ocpp201j.ActionTriggerMessage
+		start   = ocpp201j.ActionRequestStartTransaction
+		stop    = ocpp201j.ActionRequestStopTransaction
+	)
+
+	station := chargingstation.New(ocpp201j.ChargingStationIdentity{})
+	pending := boot(t, station, types.RegistrationStatusEnumTypePending)
+	rejected := boot(t, station, types.RegistrationStatusEnumTypeRejected)
+	accepted := boot(t, rejected, types.RegistrationStatusEnumTypeAccepted)
+
+	for name, test := range map[string]struct {
+		station chargingstation.ChargingStation
+		action  ocpp201j.Action
+		want    bool
+	}{
+		"never booted":   {station, start, true},
+		"accepted":       {accepted, start, true},
+		"pending":        {pending, trigger, true},
+		"pending, start": {pending, start, false},
+		"pending, stop":  {pending, stop, false},
+		"rejected":       {rejected, trigger, false},
+	} {
+		if got := test.station.MayReceive(test.action); got != test.want {
+			t.Errorf("%s: got %t, want %t", name, got, test.want)
+		}
+	}
+}
+
 func status(t *testing.T, at, evse, value string) statusnotification.Request {
 	t.Helper()
 

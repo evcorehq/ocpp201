@@ -45,7 +45,10 @@ func ExampleChargingStation() {
 
 	station = station.Trigger(ocpp201j.ActionNotifyReport)
 	fmt.Println(station.MaySend(ocpp201j.ActionNotifyReport))
+
+	fmt.Println(station.MayReceive(ocpp201j.ActionRequestStartTransaction))
 	// Output:
 	// false
 	// true
+	// false
 }
