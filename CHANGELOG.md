@@ -18,6 +18,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Features
 
+- `events.CallRefused`: the event of a CALL that got a CALLERROR because its
+  payload breaks a rule or its Action has no handler. It keeps the payload, so
+  the CSMS can find what a discarded TransactionEventRequest reported. The
+  Dispatcher saves it, and the Events API sends it as `CallRefused`.
 - Answer every message that a Charging Station sends in the Core and
   Advanced Security profiles (`dispatch`), run the CALLs of a connection
   (`session`), serve the Command, Events and Data APIs and ask the Decider

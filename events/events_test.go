@@ -21,6 +21,7 @@ func TestEvent_EventName(t *testing.T) {
 		"NotifyEvent": events.MessageReceived{
 			Action: ocpp201j.ActionNotifyEvent, Request: nil, Response: nil,
 		},
+		"CallRefused": events.CallRefused{},
 	} {
 		if got := event.EventName(); got != want {
 			t.Errorf("EventName() = %q, want %q", got, want)

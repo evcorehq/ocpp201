@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -350,6 +351,54 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 		"OccurrenceConstraintViolation")
 }
 
+// A refused CALL leaves an event with the payload as the Charging Station sent
+// it, so a message that the station discards is not lost (E13.FR.04).
+func TestDispatcher_callRefused(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		action  ocpp201j.Action
+		payload string
+		code    ocpp201j.ErrorCode
+		// fault is a part of the errorDescription.
+		fault string
+	}{
+		"payload breaks a rule": {
+			ocpp201j.ActionHeartbeat, `{"vendorNote": 1}`,
+			ocpp201j.ErrorCodeProtocolError, "vendorNote",
+		},
+		"unknown Action": {
+			"MakeCoffee", `{"cups":2}`,
+			ocpp201j.ErrorCodeNotImplemented, "not known",
+		},
+		"Action without handler": {
+			ocpp201j.ActionNotifyEVChargingNeeds, `{"evseId":1}`,
+			ocpp201j.ErrorCodeNotSupported, "not supported",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(nil)
+			fix.expect(t, test.action, test.payload, test.code.String())
+
+			saved := fix.store.Events()
+			if len(saved) != oneEvent {
+				t.Fatalf("saved %v, want one event", saved)
+			}
+
+			got, ok := saved[0].Event.(events.CallRefused)
+			if !ok || saved[0].Identity.Value() != stationId ||
+				got.Action != test.action || got.ErrorCode != test.code ||
+				got.MessageId.String() != "m1" ||
+				!strings.Contains(got.ErrorDescription, test.fault) ||
+				string(got.Payload) != test.payload {
+				t.Errorf("saved %+v", saved[0])
+			}
+		})
+	}
+}
+
 // B02.FR.09: in status Pending the station may send only a
 // BootNotificationRequest and the messages that the CSMS asked for.
 func TestDispatcher_pending(t *testing.T) {
@@ -445,6 +494,10 @@ func (brokenStore) SaveChargingStation(
 	return errBroken
 }
 
+func (brokenStore) SaveEvents(context.Context, ...events.Record) error {
+	return errBroken
+}
+
 // A message that was not saved is not acknowledged.
 func TestDispatcher_storeFails(t *testing.T) {
 	t.Parallel()
@@ -465,6 +518,7 @@ func TestDispatcher_storeFails(t *testing.T) {
 			fix.expectFault(
 				t, ocpp201j.ActionStatusNotification, statusRequest,
 			)
+			fix.expectFault(t, "MakeCoffee", empty)
 		})
 	}
 }
