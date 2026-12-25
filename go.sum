@@ -4,8 +4,8 @@ github.com/evcorehq/ocpp201messages v1.1.0 h1:HpW2FHaLrAWwhHDRQ0RDkWttdYJaFcoj2J
 github.com/evcorehq/ocpp201messages v1.1.0/go.mod h1:jisbxYY+ozZG3oidjhmwQU/kKM8jzoK1MgYw86QfOiQ=
 github.com/evcorehq/ocpp201types v1.2.0 h1:FlnY42ZJNuZJTBD3zHMAI4ZX3hSwF56fEYnuKn4IYFU=
 github.com/evcorehq/ocpp201types v1.2.0/go.mod h1:I8j/uSNguYnusCeYx3DDpcf6uBhDC1XKwdC+H12UOp0=
-github.com/evcorehq/ocppapi v0.0.0-20261225153251-46858da55c68 h1:dhOMqmXUQ008tjBEKkbT3GduxUoW2lFDnxwQ3yk/XuY=
-github.com/evcorehq/ocppapi v0.0.0-20261225153251-46858da55c68/go.mod h1:1chYwCc2Oi8VC7BRUBVit8Ic9rXG/20mwqNSIqnuav0=
+github.com/evcorehq/ocppapi v0.0.0-20261225215526-ea94d8588cc6 h1:Qole9RMkupDKgN5rBReaNXnNhpoEsZgjU75BgkqlZYU=
+github.com/evcorehq/ocppapi v0.0.0-20261225215526-ea94d8588cc6/go.mod h1:1chYwCc2Oi8VC7BRUBVit8Ic9rXG/20mwqNSIqnuav0=
 github.com/evcorehq/ocppcore v0.0.0-20261224225926-7d7d6c919c06 h1:6Zkff3NCxFyzp22Vovc59ycP92vgka3gkSM1nTzVbtA=
 github.com/evcorehq/ocppcore v0.0.0-20261224225926-7d7d6c919c06/go.mod h1:u4dOLmKhEthhuPVlxPZ60ML0gP6vqQWVrwnb4o0cBNM=
 github.com/evcorehq/ocppsecurity v0.0.0-20261225162641-61aef2910cfb h1:/LEp0QzaMx+SUs49Y6YwjCGqiJDPdDpGBU1Fl3TMLhw=
