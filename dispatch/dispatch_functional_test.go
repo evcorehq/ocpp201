@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -45,6 +46,8 @@ const (
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
 	oneEvent         = 1
+	// unknownAction is an Action that OCPP 2.0.1 does not have.
+	unknownAction = "MakeCoffee"
 	// now is 2026-12-25T10:00:01Z in milliseconds.
 	now       = 1798192801000
 	empty     = `{}`
@@ -147,10 +150,9 @@ func newCall(
 ) ocpp201j.Call {
 	t.Helper()
 
-	messageId, err := ocpp201j.NewMessageId("m1")
-	testutil.NoError(t, err)
-
-	call, err := ocpp201j.NewCall(messageId, action, json.RawMessage(payload))
+	call, err := ocpp201j.NewCall(
+		messageId(t), action, json.RawMessage(payload),
+	)
 	testutil.NoError(t, err)
 
 	return call
@@ -344,11 +346,46 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 	t.Parallel()
 
 	fix := newFixture(nil)
-	fix.expect(t, "MakeCoffee", empty, "NotImplemented")
+	fix.expect(t, unknownAction, empty, "NotImplemented")
 	fix.expect(t, ocpp201j.ActionNotifyEVChargingNeeds, empty, "NotSupported")
 	fix.expect(t, ocpp201j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
 	fix.expect(t, ocpp201j.ActionStatusNotification, empty,
 		"OccurrenceConstraintViolation")
+}
+
+// messageId returns the message ID of the CALLs that a fixture handles.
+func messageId(t *testing.T) ocpp201j.MessageId {
+	t.Helper()
+
+	id, err := ocpp201j.NewMessageId("m1")
+	testutil.NoError(t, err)
+
+	return id
+}
+
+// checkRefused compares the one saved event with want. The ErrorDescription of
+// want is a part of that of the event.
+func checkRefused(
+	t *testing.T, saved []events.Record, want events.CallRefused,
+) {
+	t.Helper()
+
+	if len(saved) != oneEvent {
+		t.Fatalf("saved %v, want one event", saved)
+	}
+
+	record := saved[0] //nolint:revive // the first event
+
+	got, ok := record.Event.(events.CallRefused)
+	if !ok || record.Identity.Value() != stationId ||
+		!strings.Contains(got.ErrorDescription, want.ErrorDescription) {
+		t.Errorf("saved %+v, want %+v", record, want)
+	}
+
+	want.ErrorDescription = got.ErrorDescription
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("saved %+v, want %+v", got, want)
+	}
 }
 
 // A refused CALL leaves an event with the payload as the Charging Station sent
@@ -368,7 +405,7 @@ func TestDispatcher_callRefused(t *testing.T) {
 			ocpp201j.ErrorCodeProtocolError, "vendorNote",
 		},
 		"unknown Action": {
-			"MakeCoffee", `{"cups":2}`,
+			unknownAction, `{"cups":2}`,
 			ocpp201j.ErrorCodeNotImplemented, "not known",
 		},
 		"Action without handler": {
@@ -382,19 +419,11 @@ func TestDispatcher_callRefused(t *testing.T) {
 			fix := newFixture(nil)
 			fix.expect(t, test.action, test.payload, test.code.String())
 
-			saved := fix.store.Events()
-			if len(saved) != oneEvent {
-				t.Fatalf("saved %v, want one event", saved)
-			}
-
-			got, ok := saved[0].Event.(events.CallRefused)
-			if !ok || saved[0].Identity.Value() != stationId ||
-				got.Action != test.action || got.ErrorCode != test.code ||
-				got.MessageId.String() != "m1" ||
-				!strings.Contains(got.ErrorDescription, test.fault) ||
-				string(got.Payload) != test.payload {
-				t.Errorf("saved %+v", saved[0])
-			}
+			checkRefused(t, fix.store.Events(), events.CallRefused{
+				Action: test.action, MessageId: messageId(t),
+				ErrorCode: test.code, ErrorDescription: test.fault,
+				Payload: json.RawMessage(test.payload),
+			})
 		})
 	}
 }
@@ -518,7 +547,7 @@ func TestDispatcher_storeFails(t *testing.T) {
 			fix.expectFault(
 				t, ocpp201j.ActionStatusNotification, statusRequest,
 			)
-			fix.expectFault(t, "MakeCoffee", empty)
+			fix.expectFault(t, unknownAction, empty)
 		})
 	}
 }
