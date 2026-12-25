@@ -8,6 +8,7 @@ require (
 	github.com/evcorehq/ocpp201types v1.2.0
 	github.com/evcorehq/ocppapi v0.0.0-20261225153251-46858da55c68
 	github.com/evcorehq/ocppcore v0.0.0-20261224225926-7d7d6c919c06
+	github.com/evcorehq/ocppsecurity v0.0.0-20261225162641-61aef2910cfb
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 )
