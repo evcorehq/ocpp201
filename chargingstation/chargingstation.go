@@ -133,14 +133,32 @@ func (c ChargingStation) Triggered() []ocpp201j.Action {
 // BootNotificationRequest. In status Pending, it also takes the messages it
 // asked for (B01.FR.10, B02.FR.09, B03.FR.07).
 //
-// Proposal: a Charging Station that the CSMS has never answered may send,
-// because these requirements start with the BootNotificationResponse. A
-// message counts as asked for until the next BootNotificationResponse.
+// A Charging Station that the CSMS has never answered may send, because these
+// requirements start with the BootNotificationResponse. A message counts as
+// asked for until the next BootNotificationResponse.
 func (c ChargingStation) MaySend(action ocpp201j.Action) bool {
 	return c.registration == "" ||
 		c.registration == types.RegistrationStatusEnumTypeAccepted ||
 		action == ocpp201j.ActionBootNotification ||
 		slices.Contains(c.triggered, action)
+}
+
+// MayReceive reports whether the CSMS may send the Charging Station a CALL
+// with the Action. After it answered Rejected to the last
+// BootNotificationRequest, the CSMS SHALL NOT initiate any messages
+// (B03.FR.03). In status Pending, it SHALL first accept the Charging Station
+// before it starts or stops a transaction (B02.FR.05).
+func (c ChargingStation) MayReceive(action ocpp201j.Action) bool {
+	//nolint:exhaustive // Every other status allows every CALL.
+	switch c.registration {
+	case types.RegistrationStatusEnumTypeRejected:
+		return false
+	case types.RegistrationStatusEnumTypePending:
+		return action != ocpp201j.ActionRequestStartTransaction &&
+			action != ocpp201j.ActionRequestStopTransaction
+	default:
+		return true
+	}
 }
 
 // ReportStatus returns the Charging Station after a StatusNotificationRequest

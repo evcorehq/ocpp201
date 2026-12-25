@@ -383,8 +383,8 @@ func TestDispatcher_pending(t *testing.T) {
 		statusRejected)
 }
 
-// B03.FR.07: in status Rejected the station may send only a
-// BootNotificationRequest.
+// In status Rejected the station may send only a BootNotificationRequest
+// (B03.FR.07), and the CSMS sends nothing (B03.FR.03).
 func TestDispatcher_rejected(t *testing.T) {
 	t.Parallel()
 
@@ -395,8 +395,13 @@ func TestDispatcher_rejected(t *testing.T) {
 	_, err := fix.handle(t, ocpp201j.ActionBootNotification, bootRequest)
 	testutil.NoError(t, err)
 
-	fix.sending(t, ocpp201j.ActionTriggerMessage,
-		`{"requestedMessage":"StatusNotification"}`)
+	err = fix.dispatcher.Sending(t.Context(), testutil.Identity(t, stationId),
+		newCall(t, ocpp201j.ActionTriggerMessage,
+			`{"requestedMessage":"StatusNotification"}`))
+	if !errors.Is(err, dispatch.ErrNotAccepted) {
+		t.Errorf("Sending: %v, want ErrNotAccepted", err)
+	}
+
 	fix.expect(t, ocpp201j.ActionStatusNotification, statusRequest,
 		securityError)
 }

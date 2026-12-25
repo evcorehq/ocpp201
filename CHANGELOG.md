@@ -26,6 +26,12 @@ with the section names of Conventional Changelog. The project follows
   port adds to a transaction and to a device model instead of replacing
   them. The package `postgres` is gone: the tables belong to
   `evcorehq/ocpp`.
+- Send no CALL to a Charging Station whose last BootNotificationResponse was
+  Rejected (B03.FR.03), and no RequestStartTransaction or
+  RequestStopTransaction in status Pending (B02.FR.05).
+  `ChargingStation.MayReceive` decides it, `Dispatcher.Sending` returns
+  `dispatch.ErrNotAccepted`, and the Command API answers FailedPrecondition
+  (`command.ErrNotAccepted`).
 - Add the package `credentials`: a new password (SetVariables,
   BasicAuthPassword) and a higher security profile (SetNetworkProfile) take
   effect with the answer or the connection of the Charging Station (A01, A05).

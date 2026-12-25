@@ -28,6 +28,10 @@ var (
 	// the CALL, because a value in it breaks the spec. The server answers
 	// InvalidArgument.
 	ErrInvalidCall = errors.New("command: invalid value in the CALL")
+	// ErrNotAccepted is the error a [Caller] returns when it refuses to send
+	// the CALL, because the CSMS has not accepted the Charging Station
+	// (B02.FR.05 and B03.FR.03). The server answers FailedPrecondition.
+	ErrNotAccepted = errors.New("command: Charging Station not accepted")
 )
 
 // Caller sends a CALL to a connected Charging Station and waits for its
@@ -239,6 +243,8 @@ func callFailed(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidCall):
 		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, ErrNotAccepted):
+		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, ErrNotConnected):
 		return status.Error(codes.Unavailable, err.Error())
 	case errors.Is(err, ErrNoAnswer):

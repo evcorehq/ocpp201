@@ -13,6 +13,8 @@
 //
 //   - InvalidArgument: the request breaks a rule of the spec, or names no
 //     station, or the Caller returned [ErrInvalidCall]. Nothing was sent.
+//   - FailedPrecondition: the Caller returned [ErrNotAccepted]. Nothing was
+//     sent.
 //   - Unavailable: the Caller returned [ErrNotConnected]. Nothing was sent,
 //     and nothing is kept for later.
 //   - DeadlineExceeded: the Caller returned [ErrNoAnswer], or ctx ended

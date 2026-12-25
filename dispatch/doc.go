@@ -10,7 +10,9 @@
 // A Charging Station whose last BootNotificationResponse was not Accepted gets
 // CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
 // B02.FR.09, B03.FR.07). [Dispatcher.Sending] notes the messages that the CSMS
-// asks for, which the station may send in status Pending.
+// asks for, which the station may send in status Pending. It refuses the CALLs
+// that the CSMS may not send before it accepted the station (B02.FR.05,
+// B03.FR.03).
 //
 // When the Decider gives no answer, the Dispatcher sends the fallback of ADR
 // 0017 in evcorehq/ocpp:
