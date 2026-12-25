@@ -72,6 +72,7 @@ Each package has a runnable example on pkg.go.dev.
 | --- | --- |
 | `session` | The CALLs of one connection, in both directions (OCPP-J, Part 4) |
 | `dispatch` | The answer to each message of a Charging Station, and what it may send before it is accepted (B01 to B03) |
+| `credentials` | The changes of the password and of the security profile over OCPP (A01, A05) |
 | `chargingstation` | The Charging Station aggregate: the last boot, the registration status, the connectors and the meter values |
 | `transaction` | The Transaction aggregate: its events, in the order of their seqNo (functional block E) |
 | `devicemodel` | The device model: the Variables that NotifyReport reports (B07, B08) |
@@ -99,6 +100,7 @@ modules:
 | [`ocpp201messages`](https://github.com/evcorehq/ocpp201messages) | The OCPP 2.0.1 messages |
 | [`ocpp201j`](https://github.com/evcorehq/ocpp201j) | OCPP-J 2.0.1: the frames, the JSON of each message and its checks |
 | [`ocppcore`](https://github.com/evcorehq/ocppcore) | The pending CALL of each direction and its timeout |
+| [`ocppsecurity`](https://github.com/evcorehq/ocppsecurity) | The security profiles and the hash of a password |
 | [`ocppapi`](https://github.com/evcorehq/ocppapi) | The proto files of the APIs, used only under `grpc` |
 | [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC, used only under `grpc` |
 | [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | The proto messages, used only under `grpc` |

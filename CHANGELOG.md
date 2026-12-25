@@ -26,6 +26,9 @@ with the section names of Conventional Changelog. The project follows
   port adds to a transaction and to a device model instead of replacing
   them. The package `postgres` is gone: the tables belong to
   `evcorehq/ocpp`.
+- Add the package `credentials`: a new password (SetVariables,
+  BasicAuthPassword) and a higher security profile (SetNetworkProfile) take
+  effect with the answer or the connection of the Charging Station (A01, A05).
 - Add the package skeleton: the Charging Station and Transaction
   aggregates, the device model, the store, Decider and events ports and the
   in-memory store.

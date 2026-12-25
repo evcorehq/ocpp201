@@ -90,6 +90,7 @@ linters:
             - $gostd
             - github.com/evcorehq/ocpp201
             - github.com/evcorehq/ocppcore
+            - github.com/evcorehq/ocppsecurity
             - github.com/evcorehq/ocpp201types
             - github.com/evcorehq/ocpp201messages
             - github.com/evcorehq/ocpp201j
