@@ -8,6 +8,14 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### BREAKING CHANGES
+
+- `store.Store` replaces the port of each aggregate. `chargingstation`,
+  `transaction` and `devicemodel` take and give the messages of the spec, so
+  their old methods are gone.
+- `events.MessageReceived` replaces the events port `Publisher`.
+- The package `postgres` is gone.
+
 ### Features
 
 - Answer every message that a Charging Station sends in the Core and
