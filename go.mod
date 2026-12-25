@@ -3,11 +3,13 @@ module github.com/evcorehq/ocpp201
 go 1.26.0
 
 require (
+	github.com/coder/websocket v1.8.17
 	github.com/evcorehq/ocpp201j v1.1.1-0.20261225153730-66650a40a497
 	github.com/evcorehq/ocpp201messages v1.1.0
 	github.com/evcorehq/ocpp201types v1.2.0
 	github.com/evcorehq/ocppapi v0.0.0-20261225220150-43449517d80d
 	github.com/evcorehq/ocppcore v0.0.0-20261224225926-7d7d6c919c06
+	github.com/evcorehq/ocppj-ws v0.0.0-20261221175210-b0384b482368
 	github.com/evcorehq/ocppsecurity v0.0.0-20261225162641-61aef2910cfb
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
