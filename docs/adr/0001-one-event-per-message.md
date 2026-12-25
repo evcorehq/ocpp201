@@ -1,6 +1,6 @@
 # 0001. One domain event for every message
 
-- Status: Proposal
+- Status: Accepted
 - Date: 2026-12-25
 
 ## Context
@@ -12,6 +12,9 @@ payloads are much larger: a TransactionEventRequest alone has over 40 fields.
 One Go type and one conversion for each would copy the spec a third time,
 after `ocpp201messages` and the proto files of `ocppapi`. A field that one
 copy misses would be lost without an error.
+
+OCPP 2.0.1 does not define events: they are a choice of the engine. The spec
+only defines the messages.
 
 ## Decision
 
