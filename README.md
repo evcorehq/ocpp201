@@ -48,6 +48,20 @@ alone, by any project.
 go get github.com/evcorehq/ocpp201
 ```
 
+## Try it
+
+[`examples/csms`](examples/csms) is a whole CSMS in one process, without
+a database:
+
+```sh
+go run github.com/evcorehq/ocpp201/examples/csms@latest
+```
+
+A Charging Station connects to `ws://localhost:9000/<identity>`. The example
+accepts each Charging Station and each IdToken, and checks no password: use it
+only for a test on a closed network. To start your own, copy the folder and put
+your business answers in `decider.go`.
+
 ## Usage
 
 One `session.Session` runs the messages of one connection. A
@@ -101,6 +115,8 @@ modules:
 | [`ocpp201j`](https://github.com/evcorehq/ocpp201j) | OCPP-J 2.0.1: the frames, the JSON of each message and its checks |
 | [`ocppcore`](https://github.com/evcorehq/ocppcore) | The pending CALL of each direction and its timeout |
 | [`ocppsecurity`](https://github.com/evcorehq/ocppsecurity) | The security profiles and the hash of a password |
+| [`ocppj-ws`](https://github.com/evcorehq/ocppj-ws) | The WebSocket, used only under `examples` |
+| [`github.com/coder/websocket`](https://github.com/coder/websocket) | The Charging Station in the test of the example, used only under `examples` |
 | [`ocppapi`](https://github.com/evcorehq/ocppapi) | The proto files of the APIs, used only under `grpc` |
 | [`google.golang.org/grpc`](https://pkg.go.dev/google.golang.org/grpc) | gRPC, used only under `grpc` |
 | [`google.golang.org/protobuf`](https://pkg.go.dev/google.golang.org/protobuf) | The proto messages, used only under `grpc` |
