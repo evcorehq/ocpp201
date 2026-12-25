@@ -3,15 +3,18 @@
 package chargingstation_test
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/evcorehq/ocpp201/chargingstation"
 	"github.com/evcorehq/ocpp201j"
+	"github.com/evcorehq/ocpp201messages/bootnotification"
 	types "github.com/evcorehq/ocpp201types"
 )
 
-// A Charging Station boots, and the CSMS accepts it (use case B01).
-func ExampleChargingStation_Boot() {
+// A Charging Station boots, and the CSMS answers Pending. The CSMS takes a
+// NotifyReportRequest only after it asked for the report.
+func ExampleChargingStation() {
 	identity, err := ocpp201j.NewChargingStationIdentity("CS001")
 	if err != nil {
 		fmt.Println(err)
@@ -19,32 +22,9 @@ func ExampleChargingStation_Boot() {
 		return
 	}
 
-	model, err := types.NewString20("SingleSocketCharger")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	vendor, err := types.NewString50("VendorX")
-	if err != nil {
-		fmt.Println(err)
-
-		return
-	}
-
-	station := chargingstation.New(identity)
-
-	station, err = station.Boot(
-		types.NewChargingStationType(types.ChargingStationTypeFields{
-			SerialNumber:    nil,
-			Model:           model,
-			VendorName:      vendor,
-			FirmwareVersion: nil,
-			Modem:           nil,
-			CustomData:      nil,
-		}),
-		types.RegistrationStatusEnumTypeAccepted,
+	request, err := ocpp201j.DecodeRequest[bootnotification.Request](
+		json.RawMessage(`{"reason":"PowerUp","chargingStation":
+			{"model":"SingleSocketCharger","vendorName":"VendorX"}}`),
 	)
 	if err != nil {
 		fmt.Println(err)
@@ -52,6 +32,20 @@ func ExampleChargingStation_Boot() {
 		return
 	}
 
-	fmt.Println(station.Identity(), station.RegistrationStatus())
-	// Output: CS001 Accepted
+	station, err := chargingstation.New(identity).Boot(
+		request, types.RegistrationStatusEnumTypePending,
+	)
+	if err != nil {
+		fmt.Println(err)
+
+		return
+	}
+
+	fmt.Println(station.MaySend(ocpp201j.ActionNotifyReport))
+
+	station = station.Trigger(ocpp201j.ActionNotifyReport)
+	fmt.Println(station.MaySend(ocpp201j.ActionNotifyReport))
+	// Output:
+	// false
+	// true
 }

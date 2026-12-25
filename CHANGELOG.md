@@ -10,11 +10,17 @@ with the section names of Conventional Changelog. The project follows
 
 ### Features
 
+- Answer every message that a Charging Station sends in the Core and
+  Advanced Security profiles (`dispatch`), run the CALLs of a connection
+  (`session`), serve the Command, Events and Data APIs and ask the Decider
+  over gRPC (`grpc/...`). A message gives one domain event with the JSON of
+  the spec ([ADR 0001](docs/adr/0001-one-event-per-message.md)). The store
+  port adds to a transaction and to a device model instead of replacing
+  them. The package `postgres` is gone: the tables belong to
+  `evcorehq/ocpp`.
 - Add the package skeleton: the Charging Station and Transaction
-  aggregates, the device model, the store, Decider and events ports (a save
-  takes the domain events for the outbox), the in-memory store, the
-  PostgreSQL adapter (`Schema`, `Migrations`, first migration, sqlc
-  queries) and empty gRPC packages.
+  aggregates, the device model, the store, Decider and events ports and the
+  in-memory store.
 
 ### Build System
 
