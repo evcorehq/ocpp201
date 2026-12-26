@@ -8,7 +8,11 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
-### BREAKING CHANGES
+## [v0.1.0] - 2026-12-26
+
+The first release. The API can change in any version before v1.0.0.
+
+### ⚠ BREAKING CHANGES
 
 - `store.Store` replaces the port of each aggregate. `chargingstation`,
   `transaction` and `devicemodel` take and give the messages of the spec, so
@@ -51,6 +55,9 @@ with the section names of Conventional Changelog. The project follows
 
 ### Build System
 
+- A release tag needs no signature for now.
+- Require the released versions of the modules: `ocpp201j` v1.2.0, and v0.1.0 of
+  `ocppapi`, `ocppcore`, `ocppj-ws` and `ocppsecurity`.
 - Add bats tests of the release scripts (`scripts/*.bats`, from the shared
   template), the `make test-scripts` target and the CI job "Script tests",
   which the required checks now include.
