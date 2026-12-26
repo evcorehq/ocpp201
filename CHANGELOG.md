@@ -18,6 +18,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Features
 
+- Smart charging: the Command API sends ClearChargingProfile,
+  GetChargingProfiles, GetCompositeSchedule and SetChargingProfile, and the
+  Dispatcher answers ClearedChargingLimit, NotifyChargingLimit and
+  ReportChargingProfiles. Each of these three gives an event.
 - `events.CallRefused`: the event of a CALL that got a CALLERROR because its
   payload breaks a rule or its Action has no handler. It keeps the payload, so
   the CSMS can find what a discarded TransactionEventRequest reported. The
