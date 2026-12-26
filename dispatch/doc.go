@@ -29,7 +29,11 @@
 //   - Every other message: CALLERROR InternalError. The Charging Station sends
 //     a TransactionEvent again (E13).
 //
-// Proposal: the messages of the functional blocks that the engine does not
-// have yet, Smart Charging (K) and ISO 15118 certificate management (M), get
-// CALLERROR NotSupported.
+// The CSMS gets the charging profiles and the charging limits that a Charging
+// Station reports (use cases K09 and K12 to K14) as events. The engine does not
+// keep them: a charging profile belongs to the CSMS that set it.
+//
+// Proposal: the messages that need ISO 15118, NotifyEVChargingNeeds,
+// NotifyEVChargingSchedule and those of its certificates (M), get CALLERROR
+// NotSupported, because the engine does not have them yet.
 package dispatch

@@ -71,14 +71,17 @@ func TestNewEvent_everyRequest(t *testing.T) {
 	t.Parallel()
 
 	for _, action := range []ocpp201j.Action{
+		ocpp201j.ActionClearedChargingLimit,
 		ocpp201j.ActionFirmwareStatusNotification,
 		ocpp201j.ActionLogStatusNotification,
 		ocpp201j.ActionMeterValues,
+		ocpp201j.ActionNotifyChargingLimit,
 		ocpp201j.ActionNotifyCustomerInformation,
 		ocpp201j.ActionNotifyDisplayMessages,
 		ocpp201j.ActionNotifyEvent,
 		ocpp201j.ActionNotifyMonitoringReport,
 		ocpp201j.ActionNotifyReport,
+		ocpp201j.ActionReportChargingProfiles,
 		ocpp201j.ActionReservationStatusUpdate,
 		ocpp201j.ActionSecurityEventNotification,
 		ocpp201j.ActionStatusNotification,

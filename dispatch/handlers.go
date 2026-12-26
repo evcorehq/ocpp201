@@ -11,15 +11,18 @@ import (
 	"github.com/evcorehq/ocpp201/events"
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
+	"github.com/evcorehq/ocpp201messages/clearedcharginglimit"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
 	"github.com/evcorehq/ocpp201messages/firmwarestatusnotification"
 	"github.com/evcorehq/ocpp201messages/logstatusnotification"
 	"github.com/evcorehq/ocpp201messages/metervalues"
+	"github.com/evcorehq/ocpp201messages/notifycharginglimit"
 	"github.com/evcorehq/ocpp201messages/notifycustomerinformation"
 	"github.com/evcorehq/ocpp201messages/notifydisplaymessages"
 	"github.com/evcorehq/ocpp201messages/notifyevent"
 	"github.com/evcorehq/ocpp201messages/notifymonitoringreport"
 	"github.com/evcorehq/ocpp201messages/notifyreport"
+	"github.com/evcorehq/ocpp201messages/reportchargingprofiles"
 	"github.com/evcorehq/ocpp201messages/reservationstatusupdate"
 	"github.com/evcorehq/ocpp201messages/securityeventnotification"
 	"github.com/evcorehq/ocpp201messages/statusnotification"
@@ -97,6 +100,7 @@ func handlers() map[ocpp201j.Action]handler {
 	}
 
 	maps.Copy(all, reports())
+	maps.Copy(all, chargingReports())
 
 	return all
 }
@@ -137,6 +141,25 @@ func reports() map[ocpp201j.Action]handler {
 			securityeventnotification.Request,
 			securityeventnotification.Response,
 		](ocpp201j.ActionSecurityEventNotification),
+	}
+}
+
+// chargingReports returns the same as reports, for the messages about charging
+// profiles and charging limits (use cases K09 and K12 to K14).
+func chargingReports() map[ocpp201j.Action]handler {
+	return map[ocpp201j.Action]handler{
+		ocpp201j.ActionClearedChargingLimit: report[
+			clearedcharginglimit.Request,
+			clearedcharginglimit.Response,
+		](ocpp201j.ActionClearedChargingLimit),
+		ocpp201j.ActionNotifyChargingLimit: report[
+			notifycharginglimit.Request,
+			notifycharginglimit.Response,
+		](ocpp201j.ActionNotifyChargingLimit),
+		ocpp201j.ActionReportChargingProfiles: report[
+			reportchargingprofiles.Request,
+			reportchargingprofiles.Response,
+		](ocpp201j.ActionReportChargingProfiles),
 	}
 }
 
