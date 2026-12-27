@@ -19,6 +19,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/authorize"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingschedule"
 	"github.com/evcorehq/ocpp201messages/signcertificate"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 )
@@ -47,6 +51,34 @@ type Decider interface {
 		station ocpp201j.ChargingStationIdentity,
 		request datatransfer.Request,
 	) (datatransfer.Response, error)
+	// Get15118EVCertificate answers a Get15118EVCertificateRequest
+	// (use cases M01 and M02).
+	Get15118EVCertificate(
+		ctx context.Context,
+		station ocpp201j.ChargingStationIdentity,
+		request get15118evcertificate.Request,
+	) (get15118evcertificate.Response, error)
+	// GetCertificateStatus answers a GetCertificateStatusRequest
+	// (use case M06).
+	GetCertificateStatus(
+		ctx context.Context,
+		station ocpp201j.ChargingStationIdentity,
+		request getcertificatestatus.Request,
+	) (getcertificatestatus.Response, error)
+	// NotifyEVChargingNeeds answers a NotifyEVChargingNeedsRequest
+	// (use cases K15 and K17).
+	NotifyEVChargingNeeds(
+		ctx context.Context,
+		station ocpp201j.ChargingStationIdentity,
+		request notifyevchargingneeds.Request,
+	) (notifyevchargingneeds.Response, error)
+	// NotifyEVChargingSchedule answers a NotifyEVChargingScheduleRequest
+	// (use cases K15 to K17).
+	NotifyEVChargingSchedule(
+		ctx context.Context,
+		station ocpp201j.ChargingStationIdentity,
+		request notifyevchargingschedule.Request,
+	) (notifyevchargingschedule.Response, error)
 	// SignCertificate answers whether the CSMS can process the Certificate
 	// Signing Request (use cases A02 and A03).
 	SignCertificate(

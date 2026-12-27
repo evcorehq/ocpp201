@@ -9,6 +9,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/authorize"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingschedule"
 	"github.com/evcorehq/ocpp201messages/signcertificate"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 	types "github.com/evcorehq/ocpp201types"
@@ -99,6 +103,60 @@ func (business) SignCertificate(
 	return signcertificate.NewResponse(signcertificate.ResponseFields{
 		Status: types.GenericStatusEnumTypeRejected,
 	})
+}
+
+// Get15118EVCertificate has no contract certificate for the EV (use cases M01
+// and M02).
+func (business) Get15118EVCertificate(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	//nolint:exhaustruct_v5 // The exiResponse is empty.
+	return get15118evcertificate.NewResponse(
+		get15118evcertificate.ResponseFields{
+			Status: types.Iso15118EVCertificateStatusEnumTypeFailed,
+		},
+	)
+}
+
+// GetCertificateStatus asks no OCSP responder (use case M06).
+func (business) GetCertificateStatus(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	getcertificatestatus.Request,
+) (getcertificatestatus.Response, error) {
+	//nolint:exhaustruct_v5 // The other fields are optional.
+	return getcertificatestatus.NewResponse(
+		getcertificatestatus.ResponseFields{
+			Status: types.GetCertificateStatusEnumTypeFailed,
+		},
+	)
+}
+
+// NotifyEVChargingNeeds sends no charging profile for the EV (K15.FR.04).
+func (business) NotifyEVChargingNeeds(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	notifyevchargingneeds.Request,
+) (notifyevchargingneeds.Response, error) {
+	//nolint:exhaustruct_v5 // The other fields are optional.
+	return notifyevchargingneeds.NewResponse(
+		notifyevchargingneeds.ResponseFields{
+			Status: types.NotifyEVChargingNeedsStatusEnumTypeRejected,
+		},
+	)
+}
+
+// NotifyEVChargingSchedule accepts the schedule of the EV, because this CSMS
+// sets no limits (use cases K15 to K17).
+func (business) NotifyEVChargingSchedule(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	notifyevchargingschedule.Request,
+) (notifyevchargingschedule.Response, error) {
+	//nolint:exhaustruct_v5 // The other fields are optional.
+	return notifyevchargingschedule.NewResponse(
+		notifyevchargingschedule.ResponseFields{
+			Status: types.GenericStatusEnumTypeAccepted,
+		},
+	)
 }
 
 func accepted() (types.IdTokenInfoType, error) {
