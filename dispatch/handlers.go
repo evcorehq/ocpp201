@@ -99,6 +99,7 @@ func handlers() map[ocpp201j.Action]handler {
 		),
 	}
 
+	maps.Copy(all, decisions())
 	maps.Copy(all, reports())
 	maps.Copy(all, chargingReports())
 

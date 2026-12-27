@@ -26,6 +26,9 @@
 //   - SignCertificate: status Rejected (A02.FR.12).
 //   - TransactionEvent without an idToken: an empty TransactionEventResponse,
 //     because every field of it is optional.
+//   - Get15118EVCertificate: status Failed, with an empty exiResponse.
+//   - GetCertificateStatus: status Failed (M06.FR.04).
+//   - NotifyEVChargingNeeds: status Rejected (K15.FR.04).
 //   - Every other message: CALLERROR InternalError. The Charging Station sends
 //     a TransactionEvent again (E13).
 //
@@ -33,7 +36,7 @@
 // Station reports (use cases K09 and K12 to K14) as events. The engine does not
 // keep them: a charging profile belongs to the CSMS that set it.
 //
-// Proposal: the messages that need ISO 15118, NotifyEVChargingNeeds,
-// NotifyEVChargingSchedule and those of its certificates (M), get CALLERROR
-// NotSupported, because the engine does not have them yet.
+// The one message that a Charging Station sends and that gets CALLERROR
+// NotSupported is PublishFirmwareStatusNotification, because no certification
+// profile uses it.
 package dispatch

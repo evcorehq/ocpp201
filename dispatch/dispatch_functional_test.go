@@ -21,6 +21,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/authorize"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingschedule"
 	"github.com/evcorehq/ocpp201messages/signcertificate"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 )
@@ -42,6 +46,7 @@ const (
 	accepted         = `{"idTokenInfo":{"status":"Accepted"}}`
 	signRequest      = `{"csr":"x"}`
 	transferRequest  = `{"vendorId":"v"}`
+	acceptedWith     = `{"status":"Accepted",`
 	statusAccepted   = `{"status":"Accepted"}`
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
@@ -94,6 +99,42 @@ func (c csms) DataTransfer(
 	return answer[datatransfer.Response](c, ocpp201j.ActionDataTransfer)
 }
 
+func (c csms) Get15118EVCertificate(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	return answer[get15118evcertificate.Response](
+		c, ocpp201j.ActionGet15118EVCertificate,
+	)
+}
+
+func (c csms) GetCertificateStatus(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	getcertificatestatus.Request,
+) (getcertificatestatus.Response, error) {
+	return answer[getcertificatestatus.Response](
+		c, ocpp201j.ActionGetCertificateStatus,
+	)
+}
+
+func (c csms) NotifyEVChargingNeeds(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	notifyevchargingneeds.Request,
+) (notifyevchargingneeds.Response, error) {
+	return answer[notifyevchargingneeds.Response](
+		c, ocpp201j.ActionNotifyEVChargingNeeds,
+	)
+}
+
+func (c csms) NotifyEVChargingSchedule(
+	context.Context, ocpp201j.ChargingStationIdentity,
+	notifyevchargingschedule.Request,
+) (notifyevchargingschedule.Response, error) {
+	return answer[notifyevchargingschedule.Response](
+		c, ocpp201j.ActionNotifyEVChargingSchedule,
+	)
+}
+
 func (c csms) SignCertificate(
 	context.Context, ocpp201j.ChargingStationIdentity, signcertificate.Request,
 ) (signcertificate.Response, error) {
@@ -121,6 +162,13 @@ func accepting() csms {
 		ocpp201j.ActionDataTransfer:     statusAccepted,
 		ocpp201j.ActionSignCertificate:  statusAccepted,
 		ocpp201j.ActionTransactionEvent: accepted,
+
+		ocpp201j.ActionGet15118EVCertificate: acceptedWith +
+			`"exiResponse":"x"}`,
+		ocpp201j.ActionGetCertificateStatus: acceptedWith +
+			`"ocspResult":"x"}`,
+		ocpp201j.ActionNotifyEVChargingNeeds:    statusAccepted,
+		ocpp201j.ActionNotifyEVChargingSchedule: statusAccepted,
 	}
 }
 
@@ -229,6 +277,8 @@ func TestDispatcher_everyMessage(t *testing.T) {
 		ocpp201j.ActionNotifyCustomerInformation,
 		ocpp201j.ActionNotifyDisplayMessages,
 		ocpp201j.ActionNotifyEvent,
+		ocpp201j.ActionNotifyEVChargingNeeds,
+		ocpp201j.ActionNotifyEVChargingSchedule,
 		ocpp201j.ActionNotifyMonitoringReport,
 		ocpp201j.ActionNotifyReport,
 		ocpp201j.ActionReportChargingProfiles,
@@ -350,7 +400,8 @@ func TestDispatcher_faultsOfTheStation(t *testing.T) {
 
 	fix := newFixture(nil)
 	fix.expect(t, unknownAction, empty, "NotImplemented")
-	fix.expect(t, ocpp201j.ActionNotifyEVChargingNeeds, empty, "NotSupported")
+	fix.expect(t, ocpp201j.ActionPublishFirmwareStatusNotification, empty,
+		"NotSupported")
 	fix.expect(t, ocpp201j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
 	fix.expect(t, ocpp201j.ActionStatusNotification, empty,
 		"OccurrenceConstraintViolation")
@@ -412,7 +463,7 @@ func TestDispatcher_callRefused(t *testing.T) {
 			ocpp201j.ErrorCodeNotImplemented, "not known",
 		},
 		"Action without handler": {
-			ocpp201j.ActionNotifyEVChargingNeeds, `{"evseId":1}`,
+			ocpp201j.ActionPublishFirmwareStatusNotification, `{"requestId":1}`,
 			ocpp201j.ErrorCodeNotSupported, "not supported",
 		},
 	} {

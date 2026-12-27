@@ -26,9 +26,9 @@ Action, and the request and the response as the JSON of the spec.
 - `CallRefused` keeps a message that got a CALLERROR because its payload breaks
   a rule or its Action has no handler. The station can discard that message, so
   the event holds the payload as it came.
-- Heartbeat, Authorize and SignCertificate give no event. The first says
-  nothing new, and the CSMS itself answered the other two through the
-  Decider port.
+- Heartbeat, Authorize, SignCertificate, Get15118EVCertificate and
+  GetCertificateStatus give no event. The first says nothing new, and the CSMS
+  itself answered the others through the Decider port.
 - The gRPC adapters convert between the JSON of the spec and the proto
   messages by the name of each field, in `grpc/internal/pbconv`. The options
   `spec_value` and `encoding` of the proto files say where the two differ.

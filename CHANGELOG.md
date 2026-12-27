@@ -8,6 +8,16 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `decider.Decider` has four new methods, one for each new message.
+
+### Features
+
+- ISO 15118: the Dispatcher asks the CSMS for the answer to
+  Get15118EVCertificate, GetCertificateStatus, NotifyEVChargingNeeds and
+  NotifyEVChargingSchedule. The last two give an event, with the answer.
+
 ### Build System
 
 - A release tag must have a signature of the maintainer again.

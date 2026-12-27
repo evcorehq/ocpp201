@@ -15,6 +15,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/authorize"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingschedule"
 	"github.com/evcorehq/ocpp201messages/signcertificate"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 	pb "github.com/evcorehq/ocppapi/ocpp201/decider"
@@ -28,11 +32,15 @@ const (
 	stationId = "CS001"
 	ofRequest = "Request"
 
-	actionAuthorize        = "Authorize"
-	actionBoot             = "BootNotification"
-	actionDataTransfer     = "DataTransfer"
-	actionSignCertificate  = "SignCertificate"
-	actionTransactionEvent = "TransactionEvent"
+	actionAuthorize                = "Authorize"
+	actionBoot                     = "BootNotification"
+	actionDataTransfer             = "DataTransfer"
+	actionSignCertificate          = "SignCertificate"
+	actionTransactionEvent         = "TransactionEvent"
+	actionGet15118EVCertificate    = "Get15118EVCertificate"
+	actionGetCertificateStatus     = "GetCertificateStatus"
+	actionNotifyEVChargingNeeds    = "NotifyEVChargingNeeds"
+	actionNotifyEVChargingSchedule = "NotifyEVChargingSchedule"
 )
 
 var errDown = errors.New("the CSMS is down")
@@ -131,6 +139,62 @@ func (c csms) DataTransfer(
 	return &pb.DataTransferResponse{Response: answer}, err
 }
 
+func (c csms) Get15118EVCertificate(
+	_ context.Context, request *pb.Get15118EVCertificateRequest,
+	_ ...grpc.CallOption,
+) (*pb.Get15118EVCertificateResponse, error) {
+	check(c, actionGet15118EVCertificate, request)
+
+	answer, err := response(
+		c, actionGet15118EVCertificate,
+		new(messages.Get15118EVCertificateResponse),
+	)
+
+	return &pb.Get15118EVCertificateResponse{Response: answer}, err
+}
+
+func (c csms) GetCertificateStatus(
+	_ context.Context, request *pb.GetCertificateStatusRequest,
+	_ ...grpc.CallOption,
+) (*pb.GetCertificateStatusResponse, error) {
+	check(c, actionGetCertificateStatus, request)
+
+	answer, err := response(
+		c, actionGetCertificateStatus,
+		new(messages.GetCertificateStatusResponse),
+	)
+
+	return &pb.GetCertificateStatusResponse{Response: answer}, err
+}
+
+func (c csms) NotifyEVChargingNeeds(
+	_ context.Context, request *pb.NotifyEVChargingNeedsRequest,
+	_ ...grpc.CallOption,
+) (*pb.NotifyEVChargingNeedsResponse, error) {
+	check(c, actionNotifyEVChargingNeeds, request)
+
+	answer, err := response(
+		c, actionNotifyEVChargingNeeds,
+		new(messages.NotifyEVChargingNeedsResponse),
+	)
+
+	return &pb.NotifyEVChargingNeedsResponse{Response: answer}, err
+}
+
+func (c csms) NotifyEVChargingSchedule(
+	_ context.Context, request *pb.NotifyEVChargingScheduleRequest,
+	_ ...grpc.CallOption,
+) (*pb.NotifyEVChargingScheduleResponse, error) {
+	check(c, actionNotifyEVChargingSchedule, request)
+
+	answer, err := response(
+		c, actionNotifyEVChargingSchedule,
+		new(messages.NotifyEVChargingScheduleResponse),
+	)
+
+	return &pb.NotifyEVChargingScheduleResponse{Response: answer}, err
+}
+
 func (c csms) SignCertificate(
 	_ context.Context, request *pb.SignCertificateRequest,
 	_ ...grpc.CallOption,
@@ -196,6 +260,18 @@ func calls() map[string]call {
 		actionDataTransfer: method[
 			datatransfer.Request, datatransfer.Response,
 		]((*decider.Client).DataTransfer),
+		actionGet15118EVCertificate: method[
+			get15118evcertificate.Request, get15118evcertificate.Response,
+		]((*decider.Client).Get15118EVCertificate),
+		actionGetCertificateStatus: method[
+			getcertificatestatus.Request, getcertificatestatus.Response,
+		]((*decider.Client).GetCertificateStatus),
+		actionNotifyEVChargingNeeds: method[
+			notifyevchargingneeds.Request, notifyevchargingneeds.Response,
+		]((*decider.Client).NotifyEVChargingNeeds),
+		actionNotifyEVChargingSchedule: method[
+			notifyevchargingschedule.Request, notifyevchargingschedule.Response,
+		]((*decider.Client).NotifyEVChargingSchedule),
 		actionSignCertificate: method[
 			signcertificate.Request, signcertificate.Response,
 		]((*decider.Client).SignCertificate),

@@ -12,6 +12,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/authorize"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
 	"github.com/evcorehq/ocpp201messages/datatransfer"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingneeds"
+	"github.com/evcorehq/ocpp201messages/notifyevchargingschedule"
 	"github.com/evcorehq/ocpp201messages/signcertificate"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 	pb "github.com/evcorehq/ocppapi/ocpp201/decider"
@@ -113,6 +117,122 @@ func (c *Client) DataTransfer(
 	}
 
 	return fromMessage[datatransfer.Response](answer.GetResponse())
+}
+
+// Get15118EVCertificate implements the Decider port.
+func (c *Client) Get15118EVCertificate(
+	ctx context.Context,
+	station ocpp201j.ChargingStationIdentity,
+	request get15118evcertificate.Request,
+) (get15118evcertificate.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.Get15118EVCertificateRequest),
+	)
+	if err != nil {
+		return get15118evcertificate.Response{}, err
+	}
+
+	answer, err := c.service.Get15118EVCertificate(
+		ctx,
+		&pb.Get15118EVCertificateRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return get15118evcertificate.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[get15118evcertificate.Response](answer.GetResponse())
+}
+
+// GetCertificateStatus implements the Decider port.
+func (c *Client) GetCertificateStatus(
+	ctx context.Context,
+	station ocpp201j.ChargingStationIdentity,
+	request getcertificatestatus.Request,
+) (getcertificatestatus.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.GetCertificateStatusRequest),
+	)
+	if err != nil {
+		return getcertificatestatus.Response{}, err
+	}
+
+	answer, err := c.service.GetCertificateStatus(
+		ctx,
+		&pb.GetCertificateStatusRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return getcertificatestatus.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[getcertificatestatus.Response](answer.GetResponse())
+}
+
+// NotifyEVChargingNeeds implements the Decider port.
+func (c *Client) NotifyEVChargingNeeds(
+	ctx context.Context,
+	station ocpp201j.ChargingStationIdentity,
+	request notifyevchargingneeds.Request,
+) (notifyevchargingneeds.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.NotifyEVChargingNeedsRequest),
+	)
+	if err != nil {
+		return notifyevchargingneeds.Response{}, err
+	}
+
+	answer, err := c.service.NotifyEVChargingNeeds(
+		ctx,
+		&pb.NotifyEVChargingNeedsRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return notifyevchargingneeds.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[notifyevchargingneeds.Response](answer.GetResponse())
+}
+
+// NotifyEVChargingSchedule implements the Decider port.
+func (c *Client) NotifyEVChargingSchedule(
+	ctx context.Context,
+	station ocpp201j.ChargingStationIdentity,
+	request notifyevchargingschedule.Request,
+) (notifyevchargingschedule.Response, error) {
+	asked, err := pbconv.FromRequest(
+		request,
+		new(messages.NotifyEVChargingScheduleRequest),
+	)
+	if err != nil {
+		return notifyevchargingschedule.Response{}, err
+	}
+
+	answer, err := c.service.NotifyEVChargingSchedule(
+		ctx,
+		&pb.NotifyEVChargingScheduleRequest{
+			StationId: station.Value(), Request: asked,
+		},
+	)
+	if err != nil {
+		return notifyevchargingschedule.Response{}, fmt.Errorf(
+			wrapCall, request, err,
+		)
+	}
+
+	return fromMessage[notifyevchargingschedule.Response](answer.GetResponse())
 }
 
 // SignCertificate implements the Decider port.

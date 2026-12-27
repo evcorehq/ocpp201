@@ -7,7 +7,7 @@ require (
 	github.com/evcorehq/ocpp201j v1.2.0
 	github.com/evcorehq/ocpp201messages v1.1.0
 	github.com/evcorehq/ocpp201types v1.2.0
-	github.com/evcorehq/ocppapi v0.1.0
+	github.com/evcorehq/ocppapi v0.2.1-0.20261227192527-288bc703ebd5
 	github.com/evcorehq/ocppcore v0.1.0
 	github.com/evcorehq/ocppj-ws v0.1.0
 	github.com/evcorehq/ocppsecurity v0.1.0

@@ -115,6 +115,8 @@ func TestNewEvent_withResponse(t *testing.T) {
 		ocpp201j.ActionBootNotification,
 		ocpp201j.ActionDataTransfer,
 		ocpp201j.ActionTransactionEvent,
+		ocpp201j.ActionNotifyEVChargingNeeds,
+		ocpp201j.ActionNotifyEVChargingSchedule,
 	} {
 		t.Run(action.String(), func(t *testing.T) {
 			t.Parallel()
