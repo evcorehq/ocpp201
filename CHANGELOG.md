@@ -31,6 +31,11 @@ with the section names of Conventional Changelog. The project follows
 - New examples: the whole engine for one message on the module page, a Decider
   with a list of tokens, the store port and the outbox.
 
+### Build System
+
+- CI and the Weekly workflow run the tests on the latest stable Go only. The
+  other CI jobs still compile the module with the minimum version in `go.mod`.
+
 ## [v0.2.0] - 2026-12-28
 
 ### ⚠ BREAKING CHANGES
