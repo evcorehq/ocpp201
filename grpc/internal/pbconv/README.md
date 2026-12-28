@@ -4,7 +4,7 @@
 import "github.com/evcorehq/ocpp201/grpc/internal/pbconv"
 ```
 
-Only this module can import this package.
+Only packages below `github.com/evcorehq/ocpp201/grpc` can import this package.
 
 Package pbconv converts the messages of the OCPP 2.0.1 APIs to the JSON of the
 spec and back.
