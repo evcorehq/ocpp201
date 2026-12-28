@@ -28,32 +28,76 @@ password in an error (A01.FR.09).
 
 ## Example
 
-Follow the changes of credentials that the CALLs of the CSMS make.
+End a change with the answer of the Charging Station.
 
 ```go
-var (
-    config session.Config    // the store, the sender and the handler
-    store  credentials.Store // the database of the core
+package main
+
+import (
+    "context"
+    "fmt"
+
+    "github.com/evcorehq/ocpp201/credentials"
+    "github.com/evcorehq/ocpp201j"
 )
 
-config.Sending = credentials.Sending(store)
-config.Answered = credentials.Answered(store)
+// printStore prints each change that it accepts. A real store keeps the
+// changes in a database.
+type printStore struct {
+    credentials.Store
+}
 
-fmt.Println(config.Sending != nil, config.Answered != nil)
+func (printStore) Accept(
+    _ context.Context,
+    _ ocpp201j.ChargingStationIdentity,
+    messageId string,
+) error {
+    fmt.Println("accept", messageId)
+
+    return nil
+}
+
+// End a change with the answer of the Charging Station.
+func main() {
+    identity, err := ocpp201j.NewChargingStationIdentity("CS001")
+    if err != nil {
+        fmt.Println(err)
+
+        return
+    }
+
+    answer, err := ocpp201j.Parse(
+        []byte(`[3,"19223201",{"status":"Accepted"}]`),
+    )
+    if err != nil {
+        fmt.Println(err)
+
+        return
+    }
+
+    answered := credentials.Answered(printStore{Store: nil})
+
+    err = answered(
+        context.Background(), identity,
+        ocpp201j.ActionSetNetworkProfile, "19223201", answer,
+    )
+    fmt.Println(err)
+}
 ```
 
 Output:
 
 ```text
-true true
+accept 19223201
+<nil>
 ```
 
 ## Reference
 
 | Name | What it is |
 | --- | --- |
-| [`Answered`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#Answered) | Answered returns the session.AnsweredFunc that ends each change in store with the answer of the Charging Station: |
-| [`Sending`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#Sending) | Sending returns the session.SendingFunc that opens each change in store before its CALL goes out. |
+| [`Answered`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#Answered) | Answered returns the function that ends each change in store with the answer of the Charging Station. |
+| [`Sending`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#Sending) | Sending returns the function that opens each change in store. |
 | [`Store`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#Store) | Store keeps the password hash and the security profile of each Charging Station, with the changes that are still open. |
 | [`ErrInvalidValue`](https://pkg.go.dev/github.com/evcorehq/ocpp201/credentials#ErrInvalidValue) | ErrInvalidValue reports a password or a security profile that the spec does not allow. |
 
