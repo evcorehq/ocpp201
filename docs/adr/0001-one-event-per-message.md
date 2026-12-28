@@ -30,7 +30,7 @@ Action, and the request and the response as the JSON of the spec.
   GetCertificateStatus give no event. The first says nothing new, and the CSMS
   itself answered the others through the Decider port.
 - The gRPC adapters convert between the JSON of the spec and the proto
-  messages by the name of each field, in `grpc/internal/pbconv`. The options
+  messages by the name of each field, in `grpc201` of evcorehq/ocpp. The options
   `spec_value` and `encoding` of the proto files say where the two differ.
 - `ocpp201j` validates every payload, in both directions.
 
