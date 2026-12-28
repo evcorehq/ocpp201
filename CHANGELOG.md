@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.2.0] - 2026-12-28
+
 ### ⚠ BREAKING CHANGES
 
 - `decider.Decider` has four new methods, one for each new message.
