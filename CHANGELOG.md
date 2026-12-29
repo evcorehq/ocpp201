@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.5.1] - 2026-12-29
+
 ### Bug Fixes
 
 - A TransactionEventRequest with an idToken of type NoAuthorization, for example
