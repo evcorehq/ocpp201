@@ -28,6 +28,9 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // It refuses a ClearChargingProfileRequest that does not say which profiles to
 // clear, with [ErrInvalidCall] (K10.FR.02).
 //
+// It checks the CALL before the registration status, so an invalid CALL to a
+// station in status Rejected returns [ErrInvalidCall].
+//
 // It also notes the message that a CALL asks the Charging Station for, with
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
 // while its registration status is Pending (B02.FR.02).
