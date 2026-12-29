@@ -8,6 +8,20 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `Dispatcher.Sending` returns `ErrInvalidCall` for each CALL that breaks a rule
+  of the use cases in Part 2, for example a TxProfile without a transactionId
+  (K01.FR.03). It checked only K10.FR.02 before. The package documentation lists
+  the rules.
+- An answer of the Decider that breaks a rule of the spec counts as no answer:
+  the Charging Station gets the fallback, or CALLERROR InternalError. The rules
+  are for the answers to Authorize (C01.FR.22 and C07.FR.13 to C07.FR.17) and
+  TransactionEvent (C02.FR.02).
+- `Dispatcher.HandleCall` returns the error of the Decider next to the fallback.
+  Before, that error was lost. A caller must send the message also when the
+  error is not nil, as before.
+
 ### Build System
 
 - `make test-fuzz` fails when a package does not compile. Before, it left out the

@@ -45,7 +45,7 @@ func TestDispatcher_decisions(t *testing.T) {
 			)
 
 			for _, silent := range []decider.Decider{nil, csms{}} {
-				expectFallback(t, newFixture(silent), action, request, fallback)
+				expectFallback(t, silent, action, request, fallback)
 			}
 		})
 	}
@@ -54,11 +54,13 @@ func TestDispatcher_decisions(t *testing.T) {
 // expectFallback fails the test unless the reply is the fallback.
 func expectFallback(
 	t *testing.T,
-	fix fixture,
+	csms decider.Decider,
 	action ocpp201j.Action,
 	request, fallback string,
 ) {
 	t.Helper()
+
+	fix := newFixture(csms)
 
 	if fallback == "" {
 		fix.expectFault(t, action, request)
@@ -66,7 +68,7 @@ func expectFallback(
 		return
 	}
 
-	fix.expect(t, action, request, fallback)
+	fix.expectFallback(t, csms, action, request, fallback)
 }
 
 // The messages that only ask the CSMS something give no event, as Authorize.
