@@ -174,14 +174,17 @@ func answerTransactionEvent(
 
 	if err != nil && request.IdToken().Type() ==
 		types.IdTokenEnumTypeNoAuthorization {
-		return acceptNoAuthorization()
+		return acceptNoAuthorization(answer)
 	}
 
 	return answer, err
 }
 
-// acceptNoAuthorization answers that charging is allowed.
-func acceptNoAuthorization() (transactionevent.Response, error) {
+// acceptNoAuthorization answers that charging is allowed. The other fields of
+// the answer stay, such as the running cost.
+func acceptNoAuthorization(
+	answer transactionevent.Response,
+) (transactionevent.Response, error) {
 	info, err := types.NewIdTokenInfoType(types.IdTokenInfoTypeFields{
 		Status:              types.AuthorizationStatusEnumTypeAccepted,
 		CacheExpiryDateTime: nil,
@@ -199,11 +202,11 @@ func acceptNoAuthorization() (transactionevent.Response, error) {
 	}
 
 	return transactionevent.NewResponse(transactionevent.ResponseFields{
-		TotalCost:              nil,
-		ChargingPriority:       nil,
+		TotalCost:              answer.TotalCost(),
+		ChargingPriority:       answer.ChargingPriority(),
 		IdTokenInfo:            &info,
-		UpdatedPersonalMessage: nil,
-		CustomData:             nil,
+		UpdatedPersonalMessage: answer.UpdatedPersonalMessage(),
+		CustomData:             answer.CustomData(),
 	})
 }
 
