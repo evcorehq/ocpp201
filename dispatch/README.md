@@ -18,7 +18,8 @@ CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
 B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
 notes the messages that the CSMS asks for, which the station may send in status
 Pending. It refuses the CALLs that the CSMS may not send before it accepted the
-station (B02.FR.05, B03.FR.03).
+station (B02.FR.05, B03.FR.03), and a ClearChargingProfileRequest that does not
+say which profiles to clear (K10.FR.02).
 
 Any other CALL whose payload breaks a rule, or whose Action has no handler, gets
 a CALLERROR and leaves an [events.CallRefused] with its payload. The Charging
@@ -155,6 +156,7 @@ Output:
 | [`New`](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#New) | New returns a Dispatcher with the given Config. |
 | [`BootRetryInterval`](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#BootRetryInterval) | BootRetryInterval is the interval, in seconds, of the BootNotificationResponse with status Pending that the Dispatcher sends when the Decider gives no answer: the time before the Charging Station sends the next BootNotificationRequest (B02.FR.08). |
 | [`DeciderTimeout`](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#DeciderTimeout) | DeciderTimeout is how long the Dispatcher waits for an answer of the Decider before it sends the fallback. |
+| [`ErrInvalidCall`](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#ErrInvalidCall) | ErrInvalidCall reports a CALL that breaks a rule that the spec gives to the CSMS, beyond the fields of the message. |
 | [`ErrNotAccepted`](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#ErrNotAccepted) | ErrNotAccepted reports a CALL that the CSMS may not send, because it has not accepted the Charging Station (B02.FR.05 and B03.FR.03). |
 
 The full reference is on [pkg.go.dev](https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch).

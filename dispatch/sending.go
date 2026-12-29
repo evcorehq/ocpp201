@@ -16,10 +16,17 @@ var ErrNotAccepted = errors.New(
 	"dispatch: the CSMS has not accepted the Charging Station",
 )
 
+// ErrInvalidCall reports a CALL that breaks a rule that the spec gives to the
+// CSMS, beyond the fields of the message.
+var ErrInvalidCall = errors.New("dispatch: invalid CALL")
+
 // Sending refuses a CALL of the CSMS that the registration status of the
 // Charging Station does not allow, with [ErrNotAccepted]: every CALL in status
 // Rejected (B03.FR.03), and RequestStartTransaction and RequestStopTransaction
 // in status Pending (B02.FR.05).
+//
+// It refuses a ClearChargingProfileRequest that does not say which profiles to
+// clear, with [ErrInvalidCall] (K10.FR.02).
 //
 // It also notes the message that a CALL asks the Charging Station for, with
 // TriggerMessage, GetBaseReport or GetReport. The station may send that message
@@ -32,6 +39,11 @@ func (d *Dispatcher) Sending(
 	identity ocpp201j.ChargingStationIdentity,
 	call ocpp201j.Call,
 ) error {
+	err := checkClearChargingProfile(call)
+	if err != nil {
+		return err
+	}
+
 	station, err := d.station(ctx, identity)
 	if err != nil {
 		return err
