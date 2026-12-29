@@ -8,6 +8,18 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `Dispatcher.Sending` refuses a ClearChargingProfileRequest that breaks a rule
+  of the CSMS, with `dispatch.ErrInvalidCall`. The request must have either
+  `chargingProfileId`, or `chargingProfileCriteria` with `evseId`,
+  `chargingProfilePurpose` or `stackLevel` (Part 2, K10.FR.02).
+
+### Features
+
+- `dispatch.ErrInvalidCall` reports a CALL that breaks a rule that the spec
+  gives to the CSMS, beyond the fields of the message.
+
 ## [v0.4.0] - 2026-12-29
 
 ### Features

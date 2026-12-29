@@ -538,6 +538,58 @@ func TestDispatcher_rejected(t *testing.T) {
 		securityError)
 }
 
+// The Dispatcher refuses a ClearChargingProfileRequest that breaks the rules of
+// the CSMS (K10.FR.02).
+func TestDispatcher_Sending_clearChargingProfile(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		payload string
+		want    error
+	}{
+		"by id":          {`{"chargingProfileId":1}`, nil},
+		"by EVSE":        {`{"chargingProfileCriteria":{"evseId":1}}`, nil},
+		"by stack level": {`{"chargingProfileCriteria":{"stackLevel":0}}`, nil},
+		"by purpose": {
+			`{"chargingProfileCriteria":` +
+				`{"chargingProfilePurpose":"TxProfile"}}`,
+			nil,
+		},
+		"nothing": {`{}`, dispatch.ErrInvalidCall},
+		"criteria with customData only": {
+			`{"chargingProfileCriteria":{"customData":{"vendorId":"v"}}}`,
+			dispatch.ErrInvalidCall,
+		},
+		"by id and by criteria": {
+			`{"chargingProfileId":1,"chargingProfileCriteria":{"evseId":1}}`,
+			dispatch.ErrInvalidCall,
+		},
+		"wrong type": {`{"chargingProfileId":"1"}`, dispatch.ErrInvalidCall},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(csms{
+				ocpp201j.ActionBootNotification: booted("Accepted"),
+			})
+
+			_, err := fix.handle(
+				t, ocpp201j.ActionBootNotification, bootRequest,
+			)
+			testutil.NoError(t, err)
+
+			err = fix.dispatcher.Sending(t.Context(),
+				testutil.Identity(t, stationId),
+				newCall(t, ocpp201j.ActionClearChargingProfile, test.payload))
+			if !errors.Is(err, test.want) {
+				t.Errorf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}
+
 func (f fixture) sending(
 	t *testing.T,
 	action ocpp201j.Action,
