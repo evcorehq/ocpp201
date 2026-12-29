@@ -44,9 +44,8 @@ The CSMS gets the charging profiles and the charging limits that a Charging
 Station reports (use cases K09 and K12 to K14) as events. The engine does not
 keep them: a charging profile belongs to the CSMS that set it.
 
-The one message that a Charging Station sends and that gets CALLERROR
-NotSupported is PublishFirmwareStatusNotification, because no certification
-profile uses it.
+The Dispatcher answers every message that the spec lets a Charging Station send.
+A CALL whose Action only the CSMS sends gets CALLERROR NotSupported.
 
 ## Example
 
