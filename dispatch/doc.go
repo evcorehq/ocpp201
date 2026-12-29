@@ -12,24 +12,60 @@
 // B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
 // notes the messages that the CSMS asks for, which the station may send in
 // status Pending. It refuses the CALLs that the CSMS may not send before it
-// accepted the station (B02.FR.05, B03.FR.03), and a
-// ClearChargingProfileRequest that does not say which profiles to clear
-// (K10.FR.02).
+// accepted the station (B02.FR.05, B03.FR.03), and the CALLs that break a rule
+// of the next section.
 //
 // Any other CALL whose payload breaks a rule, or whose Action has no handler,
 // gets a CALLERROR and leaves an [events.CallRefused] with its payload. The
 // Charging Station can discard the message, and the CSMS can still find what
 // it reported.
 //
+// # Rules for the CALLs of the CSMS
+//
+// The JSON schemas and the field rules are the work of
+// github.com/evcorehq/ocpp201j and github.com/evcorehq/ocpp201messages.
+// [Dispatcher.Sending] adds the rules that the use cases of Part 2 give to the
+// CSMS, where the request alone shows that it breaks them. It then returns
+// [ErrInvalidCall] with the field and the ID of the rule:
+//
+//   - ClearChargingProfile: K10.FR.02.
+//   - CustomerInformation: N09.FR.04, N09.FR.09 and N10.FR.08.
+//   - GetChargingProfiles: K09.FR.03.
+//   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
+//     SetChargingProfile for its charging profile.
+//   - SendLocalList: D01.FR.18.
+//   - SetChargingProfile: K01.FR.03, 16, 22, 31, 35, 38, 40, 41 and 60, and
+//     K04.FR.03. Only a TxProfile has a transactionId (Datatypes, section
+//     2.10).
+//   - SetVariables: B05.FR.13.
+//   - TriggerMessage: F06.FR.13.
+//
+// A rule that depends on the state of the station, such as the number of
+// phases or the values of its variables, is the work of the CSMS.
+//
+// # Rules for the answers of the Decider
+//
+// An answer that breaks a rule of the spec counts as no answer:
+//
+//   - Authorize: for a request with a contract certificate, certificateStatus
+//     and idTokenInfo.status must go together (C07.FR.13 to C07.FR.17). Status
+//     NotAtThisLocation has no evseId (C01.FR.22).
+//   - TransactionEvent: a request with an idToken needs an idTokenInfo
+//     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
+//
+// # No answer of the Decider
+//
 // When the Decider gives no answer, the Dispatcher sends the fallback of [ADR
-// 0017] in evcorehq/ocpp:
+// 0017] in evcorehq/ocpp. [Dispatcher.HandleCall] also returns the error of the
+// Decider, unless no Decider is set:
 //
 //   - BootNotification: status Pending, with [BootRetryInterval].
 //   - SignCertificate: status Rejected (A02.FR.12).
 //   - TransactionEvent without an idToken: an empty TransactionEventResponse,
 //     because every field of it is optional.
 //   - TransactionEvent with an idToken of type NoAuthorization, for example a
-//     start by button: idTokenInfo with status Accepted (C02.FR.02).
+//     start by button: idTokenInfo with status Accepted (C02.FR.02), and the
+//     other fields of the answer.
 //   - Get15118EVCertificate: status Failed, with an empty exiResponse.
 //   - GetCertificateStatus: status Failed (M06.FR.04).
 //   - NotifyEVChargingNeeds: status Rejected (K15.FR.04).
@@ -37,6 +73,8 @@
 //     because the CSMS then implements no vendorId.
 //   - Every other message: CALLERROR InternalError. The Charging Station sends
 //     a TransactionEvent again (E13).
+//
+// # Other messages
 //
 // The CSMS gets the charging profiles and the charging limits that a Charging
 // Station reports (use cases K09 and K12 to K14) as events. The engine does not

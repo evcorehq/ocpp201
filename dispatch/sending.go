@@ -25,8 +25,9 @@ var ErrInvalidCall = errors.New("dispatch: invalid CALL")
 // Rejected (B03.FR.03), and RequestStartTransaction and RequestStopTransaction
 // in status Pending (B02.FR.05).
 //
-// It refuses a ClearChargingProfileRequest that does not say which profiles to
-// clear, with [ErrInvalidCall] (K10.FR.02).
+// It refuses a CALL that breaks a rule that the spec gives to the CSMS, with
+// [ErrInvalidCall]. The text of the error names the field and the ID of the
+// rule, such as K01.FR.03. The package documentation lists the rules.
 //
 // It checks the CALL before the registration status, so an invalid CALL to a
 // station in status Rejected returns [ErrInvalidCall].
@@ -42,7 +43,7 @@ func (d *Dispatcher) Sending(
 	identity ocpp201j.ChargingStationIdentity,
 	call ocpp201j.Call,
 ) error {
-	err := checkClearChargingProfile(call)
+	err := checkCall(call)
 	if err != nil {
 		return err
 	}

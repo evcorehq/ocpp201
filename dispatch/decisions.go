@@ -2,6 +2,7 @@ package dispatch
 
 import (
 	"context"
+	"errors"
 
 	"github.com/evcorehq/ocpp201/decider"
 	"github.com/evcorehq/ocpp201j"
@@ -100,10 +101,43 @@ func askOr[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
 	) (R, error) {
 		response, err := answer(ctx, dispatcher, identity, request)
 		if err != nil {
-			return fallback(request)
+			return fallBack(fallback, request, err)
 		}
 
 		return response, nil
+	}
+}
+
+// fallbackError is the fault of the CSMS next to a fallback, which the
+// Charging Station gets as its answer.
+type fallbackError struct{ fault error }
+
+// Error returns the text of the fault.
+func (f fallbackError) Error() string {
+	return f.fault.Error()
+}
+
+// Unwrap returns the fault.
+func (f fallbackError) Unwrap() error {
+	return f.fault
+}
+
+// fallBack returns the fallback for an answer that failed with err. It also
+// returns a [fallbackError], unless there is no Decider that could answer.
+//
+//nolint:ireturn // R is the response type of one Action.
+func fallBack[V any, R ocpp201j.ResponsePayload](
+	fallback func(value V) (R, error), value V, err error,
+) (R, error) {
+	response, failed := fallback(value)
+
+	switch {
+	case failed != nil:
+		return response, failed
+	case errors.Is(err, errNoDecider):
+		return response, nil
+	default:
+		return response, fallbackError{fault: err}
 	}
 }
 
