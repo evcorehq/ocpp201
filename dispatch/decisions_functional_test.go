@@ -3,11 +3,14 @@
 package dispatch_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	"github.com/evcorehq/ocpp201/decider"
 	"github.com/evcorehq/ocpp201/internal/testutil"
 	"github.com/evcorehq/ocpp201j"
+	"github.com/evcorehq/ocpp201messages/authorize"
 )
 
 // noEvents is the count of saved events of a message that gives none.
@@ -89,4 +92,39 @@ func TestDispatcher_questionsGiveNoEvent(t *testing.T) {
 			t.Errorf("%s: saved %v, want nothing", action, saved)
 		}
 	}
+}
+
+// forwarding is a CSMS that accepts everything, but gives the fault of another
+// CALL with its answer to Authorize.
+type forwarding struct {
+	csms
+
+	fault error
+}
+
+func (f forwarding) Authorize(
+	ctx context.Context,
+	identity ocpp201j.ChargingStationIdentity,
+	request authorize.Request,
+) (authorize.Response, error) {
+	response, err := f.csms.Authorize(ctx, identity, request)
+
+	return response, errors.Join(err, f.fault)
+}
+
+// The fault next to the fallback of one CALL does not make the answer of
+// another CALL a fallback.
+func TestDispatcher_faultOfAnotherCall(t *testing.T) {
+	t.Parallel()
+
+	_, fault := newFixture(csms{}).handle(
+		t, ocpp201j.ActionSignCertificate, signRequest,
+	)
+	if fault == nil {
+		t.Fatal("no fault")
+	}
+
+	newFixture(forwarding{csms: accepting(), fault: fault}).expectFault(
+		t, ocpp201j.ActionAuthorize, authorizeRequest,
+	)
 }
