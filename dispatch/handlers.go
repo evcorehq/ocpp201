@@ -22,6 +22,7 @@ import (
 	"github.com/evcorehq/ocpp201messages/notifyevent"
 	"github.com/evcorehq/ocpp201messages/notifymonitoringreport"
 	"github.com/evcorehq/ocpp201messages/notifyreport"
+	"github.com/evcorehq/ocpp201messages/publishfirmwarestatusnotification"
 	"github.com/evcorehq/ocpp201messages/reportchargingprofiles"
 	"github.com/evcorehq/ocpp201messages/reservationstatusupdate"
 	"github.com/evcorehq/ocpp201messages/securityeventnotification"
@@ -134,6 +135,10 @@ func reports() map[ocpp201j.Action]handler {
 			notifymonitoringreport.Request,
 			notifymonitoringreport.Response,
 		](ocpp201j.ActionNotifyMonitoringReport),
+		ocpp201j.ActionPublishFirmwareStatusNotification: report[
+			publishfirmwarestatusnotification.Request,
+			publishfirmwarestatusnotification.Response,
+		](ocpp201j.ActionPublishFirmwareStatusNotification),
 		ocpp201j.ActionReservationStatusUpdate: report[
 			reservationstatusupdate.Request,
 			reservationstatusupdate.Response,
