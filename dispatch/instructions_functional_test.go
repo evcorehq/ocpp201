@@ -5,6 +5,7 @@ package dispatch_test
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,8 @@ const (
 	reportEnd = `{"requestId":1,"seqNo":1,` +
 		`"generatedAt":"2026-12-25T10:00:00Z"}`
 	signTrigger = `{"requestedMessage":"SignV2GCertificate"}`
+	// oneTime is how often strings.Replace replaces.
+	oneTime = 1
 )
 
 // pendingStation returns a fixture whose station has the status Pending.
@@ -85,6 +88,10 @@ func TestDispatcher_Answered(t *testing.T) {
 		trigger = ocpp201j.ActionTriggerMessage
 	)
 
+	otherConnector := strings.Replace(
+		statusRequest, `"connectorId":1`, `"connectorId":2`, oneTime,
+	)
+
 	fix := pendingStation(t)
 	fix.expect(t, status, statusRequest, securityError)
 
@@ -97,6 +104,7 @@ func TestDispatcher_Answered(t *testing.T) {
 	fix.answered(t, ocpp201j.ActionReset, statusAccepted)
 	fix.expect(t, status, statusRequest, securityError)
 	fix.answered(t, trigger, statusAccepted)
+	fix.expect(t, status, otherConnector, securityError)
 	fix.expect(t, status, statusRequest, empty)
 	fix.expect(t, status, statusRequest, securityError)
 }
@@ -144,6 +152,9 @@ func TestDispatcher_Answered_report(t *testing.T) {
 		fix.sending(t, action, request)
 		fix.answered(t, action, statusAccepted)
 
+		fix.expect(t, ocpp201j.ActionNotifyReport, strings.Replace(
+			reportEnd, `"requestId":1`, `"requestId":2`, oneTime,
+		), securityError)
 		fix.expect(t, ocpp201j.ActionNotifyReport, reportPart, empty)
 		fix.expect(t, ocpp201j.ActionNotifyReport, reportEnd, empty)
 		fix.expect(t, ocpp201j.ActionNotifyReport, reportEnd, securityError)
