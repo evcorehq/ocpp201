@@ -8,6 +8,14 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- `Dispatcher.Sending` refuses a charging profile with a `recurrencyKind` whose
+  `chargingProfileKind` is not Recurring ("Only when chargingProfileKind of a
+  ChargingProfile is Recurring", K01.FR.60).
+- `memstore.Store.Transactions` gives no transaction for a negative limit. It
+  did panic.
+
 ### Build System
 
 - CI keeps the Go modules and the compiled code between runs, and skips its jobs
