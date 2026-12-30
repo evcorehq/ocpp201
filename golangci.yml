@@ -146,6 +146,12 @@ linters:
           - exhaustruct_v5
           - funlen
           - goconst
+      # A table with one line for each request. gofmt joins and aligns the lines,
+      # so some are longer than 80 characters.
+      - path: ^dispatch/requests\.go
+        text: line-length-limit
+        linters:
+          - revive
 
 output:
   formats:

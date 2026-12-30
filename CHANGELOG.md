@@ -15,6 +15,9 @@ with the section names of Conventional Changelog. The project follows
   ChargingProfile is Recurring", K01.FR.60).
 - `memstore.Store.Transactions` gives no transaction for a negative limit. It
   did panic.
+- `Dispatcher.Sending` refuses each request with a missing or wrong field, and a
+  message that the CSMS does not send, with `ErrInvalidCall`. Before, it checked
+  only the messages that have a rule for the CSMS.
 
 ### Build System
 

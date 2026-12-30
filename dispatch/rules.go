@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/evcorehq/ocpp201j"
 )
@@ -64,20 +65,26 @@ func checked[Q ocpp201j.RequestPayload](ask func(request Q) error) callCheck {
 	}
 }
 
-// checkCall returns [ErrInvalidCall] for a CALL that breaks a rule of the
-// CSMS. An Action without such a rule has no check.
+// checkCall returns [ErrInvalidCall] for a CALL that is no request of the CSMS,
+// or that breaks a rule of the CSMS or of its fields. It does not look into a
+// signed message.
 func checkCall(call ocpp201j.Call) error {
+	if call.Action().IsSigned() {
+		return nil
+	}
+
 	faultsOf, ok := callChecks()[call.Action()]
 	if !ok {
-		return nil
+		return fmt.Errorf("%w: the CSMS sends no %s", ErrInvalidCall,
+			call.Action())
 	}
 
 	return faultsOf(call.Payload())
 }
 
-// callChecks returns the check of each Action that has a rule for the CSMS.
+// callChecks returns the check of each Action that the CSMS sends.
 func callChecks() map[ocpp201j.Action]callCheck {
-	return map[ocpp201j.Action]callCheck{
+	checks := map[ocpp201j.Action]callCheck{
 		ocpp201j.ActionClearChargingProfile:    obeys(clearingRules()...),
 		ocpp201j.ActionCustomerInformation:     obeys(customerRules()...),
 		ocpp201j.ActionGetChargingProfiles:     obeys(profileQueryRules()...),
@@ -87,4 +94,8 @@ func callChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionSetVariables:            obeys(variableRules()...),
 		ocpp201j.ActionTriggerMessage:          obeys(triggerRules()...),
 	}
+
+	maps.Copy(checks, plainChecks())
+
+	return checks
 }
