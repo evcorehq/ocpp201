@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.7.0] - 2026-12-30
+
 ### Features
 
 - `dispatch.Config.ReceivedAt` says when the message arrived. The events carry
