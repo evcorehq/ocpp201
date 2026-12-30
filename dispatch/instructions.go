@@ -1,6 +1,7 @@
 package dispatch
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,7 +10,6 @@ import (
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/getbasereport"
 	"github.com/evcorehq/ocpp201messages/getreport"
-	"github.com/evcorehq/ocpp201messages/notifyreport"
 	"github.com/evcorehq/ocpp201messages/triggermessage"
 	types "github.com/evcorehq/ocpp201types"
 )
@@ -17,9 +17,6 @@ import (
 // accepted is the status of the answer to a TriggerMessage, a GetBaseReport or
 // a GetReport of a Charging Station that will send the message.
 const accepted = "Accepted"
-
-// noReport is the requestId of an instruction for no report.
-const noReport = 0
 
 // Answered notes the answer of the Charging Station to a CALL of the CSMS.
 // While the registration status is Pending, the station may send the message
@@ -77,8 +74,8 @@ func (d *Dispatcher) completed(
 		return nil
 	}
 
-	requestId, ends := endsReport(call)
-	if !ends {
+	message, last := messageOf(call)
+	if !last {
 		return nil
 	}
 
@@ -87,7 +84,7 @@ func (d *Dispatcher) completed(
 		return err
 	}
 
-	station, changed := station.Sent(call.Action(), requestId)
+	station, changed := station.Sent(message)
 	if !changed {
 		return nil
 	}
@@ -100,21 +97,32 @@ func (d *Dispatcher) completed(
 	return nil
 }
 
-// endsReport returns the requestId of a NotifyReportRequest, and false when
-// more parts of its report follow. For any other message it returns true.
-func endsReport(call ocpp201j.Call) (int32, bool) {
-	if call.Action() != ocpp201j.ActionNotifyReport {
-		return noReport, true
+// messageOf returns what a CALL of the Charging Station is about, and false
+// when it is a NotifyReportRequest and more parts of its report follow. It
+// leaves out what it cannot read: the handler refuses a payload that breaks a
+// rule.
+func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
+	type evse struct {
+		Id          *int32 `json:"id"`
+		ConnectorId *int32 `json:"connectorId"`
 	}
 
-	report, err := ocpp201j.DecodeRequest[notifyreport.Request](call.Payload())
-	if err != nil {
-		return noReport, false
+	var fields struct {
+		RequestId   *int32 `json:"requestId"`
+		EvseId      *int32 `json:"evseId"`
+		ConnectorId *int32 `json:"connectorId"`
+		Evse        evse   `json:"evse"`
+		Tbc         bool   `json:"tbc"`
 	}
 
-	more := report.Tbc()
+	_ = json.Unmarshal(call.Payload(), &fields)
 
-	return report.RequestId().Value(), more == nil || !*more
+	return chargingstation.Message{
+		Action:      call.Action(),
+		RequestId:   fields.RequestId,
+		EvseId:      cmp.Or(fields.EvseId, fields.Evse.Id),
+		ConnectorId: cmp.Or(fields.ConnectorId, fields.Evse.ConnectorId),
+	}, !fields.Tbc
 }
 
 // instructs reports whether a CALL with the Action can ask the Charging Station
@@ -146,8 +154,7 @@ func isAccepted(answer ocpp201j.Message) bool {
 func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 	instruction := chargingstation.Instruction{
 		MessageId: call.MessageId().String(),
-		Action:    ocpp201j.ActionNotifyReport,
-		RequestId: noReport,
+		Message:   everyMessage(ocpp201j.ActionNotifyReport),
 		Once:      false,
 		Accepted:  false,
 	}
@@ -158,21 +165,21 @@ func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 		request, err := ocpp201j.DecodeRequest[getbasereport.Request](
 			call.Payload(),
 		)
-		instruction.RequestId = request.RequestId().Value()
+		instruction.RequestId = new(request.RequestId().Value())
 
 		return instruction, err == nil
 	case ocpp201j.ActionGetReport:
 		request, err := ocpp201j.DecodeRequest[getreport.Request](
 			call.Payload(),
 		)
-		instruction.RequestId = request.RequestId().Value()
+		instruction.RequestId = new(request.RequestId().Value())
 
 		return instruction, err == nil
 	case ocpp201j.ActionTriggerMessage:
 		request, err := ocpp201j.DecodeRequest[triggermessage.Request](
 			call.Payload(),
 		)
-		instruction.Action, instruction.Once = requested(request)
+		instruction.Message, instruction.Once = requested(request)
 
 		return instruction, err == nil && instruction.Action.IsValid()
 	default:
@@ -180,25 +187,62 @@ func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 	}
 }
 
-// requested returns the Action of the message that the request asks for, and
-// whether it asks for one message. The three certificate triggers ask for a
-// SignCertificateRequest, which the Charging Station may repeat (A02.FR.17).
-// Every other value of requestedMessage is the name of its Action.
-func requested(request triggermessage.Request) (ocpp201j.Action, bool) {
-	message := request.RequestedMessage()
+// requested returns the message that the request asks for, and whether it asks
+// for one message. The three certificate triggers ask for a
+// SignCertificateRequest. Every other value of requestedMessage is the name of
+// its Action.
+func requested(request triggermessage.Request) (
+	chargingstation.Message, bool,
+) {
+	action := ocpp201j.Action(request.RequestedMessage())
 
 	//nolint:exhaustive // Every other value is an Action.
-	switch message {
+	switch request.RequestedMessage() {
 	case types.MessageTriggerEnumTypeSignChargingStationCertificate,
 		types.MessageTriggerEnumTypeSignV2GCertificate,
 		types.MessageTriggerEnumTypeSignCombinedCertificate:
-		return ocpp201j.ActionSignCertificate, false
-	case types.MessageTriggerEnumTypeMeterValues,
-		types.MessageTriggerEnumTypeTransactionEvent,
-		types.MessageTriggerEnumTypeStatusNotification:
-		// Without an evse, the request is for every one (F06.FR.11).
-		return ocpp201j.Action(message), request.Evse() != nil
+		action = ocpp201j.ActionSignCertificate
 	default:
-		return ocpp201j.Action(message), true
 	}
+
+	//nolint:exhaustive // Every other message is sent once.
+	switch action {
+	case ocpp201j.ActionSignCertificate, ocpp201j.ActionNotifyReport:
+		// The station may repeat a SignCertificateRequest (A02.FR.17), and a
+		// report has many parts.
+		return everyMessage(action), false
+	case ocpp201j.ActionMeterValues, ocpp201j.ActionTransactionEvent,
+		ocpp201j.ActionStatusNotification:
+		// Without an evse, the request is for every one (F06.FR.11).
+		return about(action, request.Evse())
+	default:
+		return everyMessage(action), true
+	}
+}
+
+// everyMessage returns the messages with the Action, for every EVSE and report.
+func everyMessage(action ocpp201j.Action) chargingstation.Message {
+	return chargingstation.Message{
+		Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
+	}
+}
+
+// about returns the messages with the Action for evse, or for every one when it
+// is nil, and whether that is one message.
+func about(
+	action ocpp201j.Action,
+	evse *types.EVSEType,
+) (chargingstation.Message, bool) {
+	message := everyMessage(action)
+	if evse == nil {
+		return message, false
+	}
+
+	message.EvseId = new(evse.Id().Value())
+
+	if connectorId := evse.ConnectorId(); connectorId != nil {
+		message.ConnectorId = new(connectorId.Value())
+	}
+
+	return message, true
 }
