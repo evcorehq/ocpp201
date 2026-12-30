@@ -8,6 +8,11 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Features
+
+- `dispatch.Config.ReceivedAt` says when the message arrived. The events carry
+  that time, and the answers carry the current time.
+
 ### Documentation
 
 - The doc of `credentials.Store` says that the store refuses a lower security
