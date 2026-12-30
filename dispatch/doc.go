@@ -24,9 +24,10 @@
 //
 // The JSON schemas and the field rules are the work of
 // github.com/evcorehq/ocpp201j and github.com/evcorehq/ocpp201messages.
-// [Dispatcher.Sending] adds the rules that the use cases of Part 2 give to the
-// CSMS, where the request alone shows that it breaks them. It then returns
-// [ErrInvalidCall] with the field and the ID of the rule:
+// [Dispatcher.Sending] applies them, except to a signed message, and refuses a
+// message that the CSMS does not send. It adds the rules that the use cases of
+// Part 2 give to the CSMS, where the request alone shows that it breaks them.
+// It then returns [ErrInvalidCall] with the field and the ID of the rule:
 //
 //   - ClearChargingProfile: K10.FR.02.
 //   - CustomerInformation: N09.FR.04, N09.FR.09 and N10.FR.08.
