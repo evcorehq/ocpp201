@@ -43,7 +43,12 @@ func ExampleChargingStation() {
 
 	fmt.Println(station.MaySend(ocpp201j.ActionNotifyReport))
 
-	station = station.Trigger(ocpp201j.ActionNotifyReport)
+	// The CSMS sends a GetBaseReportRequest, and the station accepts it.
+	station = station.Trigger(chargingstation.Instruction{
+		MessageId: "19223201", Action: ocpp201j.ActionNotifyReport,
+		RequestId: 1,
+	})
+	station, _ = station.Accept("19223201")
 	fmt.Println(station.MaySend(ocpp201j.ActionNotifyReport))
 
 	fmt.Println(station.MayReceive(ocpp201j.ActionRequestStartTransaction))
