@@ -176,6 +176,19 @@ func TestDispatcher_Answered_certificate(t *testing.T) {
 	fix.expect(t, sign, signRequest, statusRejected)
 }
 
+// A CALL with the message ID of an unanswered trigger ends it, also when the
+// CALL asks for no message. Its late answer lets nothing in.
+func TestDispatcher_Sending_sameMessageId(t *testing.T) {
+	t.Parallel()
+
+	fix := pendingStation(t)
+	fix.sending(t, ocpp201j.ActionTriggerMessage, signTrigger)
+	fix.sending(t, ocpp201j.ActionReset, `{"type":"Immediate"}`)
+	fix.answered(t, "", statusAccepted)
+
+	fix.expect(t, ocpp201j.ActionSignCertificate, signRequest, securityError)
+}
+
 // Answered returns the fault of the store.
 func TestDispatcher_Answered_storeFault(t *testing.T) {
 	t.Parallel()
