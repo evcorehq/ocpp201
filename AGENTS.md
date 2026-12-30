@@ -31,7 +31,7 @@ It holds nothing else:
   timeout, the order of messages) belong to
   [`ocppcore`](https://github.com/evcorehq/ocppcore).
 - WebSocket connections belong to
-  [`ocppj-ws`](https://github.com/evcorehq/ocppj-ws) and the gateway.
+  [`ocppws`](https://github.com/evcorehq/ocppj-ws) and the gateway.
 - OCPP 1.6 and OCPP 2.1 belong to
   [`ocpp16`](https://github.com/evcorehq/ocpp16) and
   [`ocpp21`](https://github.com/evcorehq/ocpp21).
