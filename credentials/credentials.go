@@ -46,9 +46,9 @@ type Store interface {
 		hash ocppsecurity.KeyHash,
 	) error
 	// ProposeSecurityProfile opens a change of the security profile. The
-	// profile can be the one that the station has, or a lower one: a network
-	// profile for another configuration slot. Then there is nothing to
-	// change (A05.FR.07).
+	// profile can be the one that the station has. Then there is nothing to
+	// change. The store refuses a lower one, because the CSMS may not let the
+	// station connect with it (A05.FR.07).
 	ProposeSecurityProfile(
 		ctx context.Context,
 		identity ocpp201j.ChargingStationIdentity,

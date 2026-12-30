@@ -8,6 +8,11 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Documentation
+
+- The doc of `credentials.Store` says that the store refuses a lower security
+  profile (A05.FR.07).
+
 ### Build System
 
 - CI shows the last diagnostic of a tool also when its output has no line break
