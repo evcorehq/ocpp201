@@ -51,6 +51,8 @@ const (
 	signRequest      = `{"csr":"x"}`
 	transferRequest  = `{"vendorId":"v"}`
 	acceptedWith     = `{"status":"Accepted",`
+	bootAccepted     = "Accepted"
+	bootPending      = "Pending"
 	statusAccepted   = `{"status":"Accepted"}`
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
@@ -162,7 +164,7 @@ func booted(status string) string {
 func accepting() csms {
 	return csms{
 		ocpp201j.ActionAuthorize:        accepted,
-		ocpp201j.ActionBootNotification: booted("Accepted"),
+		ocpp201j.ActionBootNotification: booted(bootAccepted),
 		ocpp201j.ActionDataTransfer:     statusAccepted,
 		ocpp201j.ActionSignCertificate:  statusAccepted,
 		ocpp201j.ActionTransactionEvent: accepted,
