@@ -173,7 +173,8 @@ func proposeProfile(
 
 // Answered returns the function that ends each change in store with the answer
 // of the Charging Station. Call it with the Action and the message ID of the
-// CALL that answer ends:
+// CALL that answer ends. For a signed CALL, that is the Action of the normal
+// message in it, as for [Sending]:
 //
 //   - Accepted: Store.Accept.
 //   - Another status, or a CALLERROR: Store.Discard.
