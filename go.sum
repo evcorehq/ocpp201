@@ -2,7 +2,7 @@ github.com/evcorehq/ocpp201j v1.2.3 h1:lgtQtkeUwIaOO9gCFkeY2hBrZAoiidln1f9u4UqPV
 github.com/evcorehq/ocpp201j v1.2.3/go.mod h1:8cja1fKOGwxWf2qoYT+zr5EmQGVtAWCkNCAjByFM270=
 github.com/evcorehq/ocpp201messages v1.1.3 h1:1HRmd29jrArRiyit4qZVCrpE3rNCoVZsvyhGJd6nWA0=
 github.com/evcorehq/ocpp201messages v1.1.3/go.mod h1:GaY91AqCxSTOxzIm3SMRvXCJTbcS+0GQudlp1fezh9E=
-github.com/evcorehq/ocpp201types v1.2.2 h1:dbK62+kpUMtNxE+wbVjfZGGNANQoofWbQy5465f4a+k=
-github.com/evcorehq/ocpp201types v1.2.2/go.mod h1:I8j/uSNguYnusCeYx3DDpcf6uBhDC1XKwdC+H12UOp0=
+github.com/evcorehq/ocpp201types v1.2.3 h1:8cK8ij5AOyvIZj+M3f8z3XkMcMFvS22Gi6YxC+wCl6c=
+github.com/evcorehq/ocpp201types v1.2.3/go.mod h1:I8j/uSNguYnusCeYx3DDpcf6uBhDC1XKwdC+H12UOp0=
 github.com/evcorehq/ocppsecurity v0.3.0 h1:eEcbmBTQGCST9wA210k3zesKDxrrPGNrLkkpW66+DVc=
 github.com/evcorehq/ocppsecurity v0.3.0/go.mod h1:vDHeRpxtd9GnXCh5Gwg6jg/h3lEjjpABclztB3JcPLg=
