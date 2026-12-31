@@ -8,6 +8,8 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+## [v0.8.0] - 2026-12-31
+
 ### Features
 
 - `dispatch.CheckAnswer` finds an answer that does not belong to its request: a
@@ -47,6 +49,11 @@ with the section names of Conventional Changelog. The project follows
   normal message in it ("it SHALL extract the encapsulated normal message", Part
   4, section 7.2). Before, a signed BootNotification got NotImplemented, and a
   signed CALL of the CSMS went round the rules for the CSMS.
+- The rules of `ocpp201j` v1.2.3 apply. A
+  PublishFirmwareStatusNotificationRequest with status Published needs a
+  location (Part 2, Messages, section 1.42.1), and a dateTime can have a leap
+  second (RFC 3339, section 5.7). A signed message with a wrong JWS Unprotected
+  Header is refused (Part 4, section 7.1).
 
 ### Build System
 
