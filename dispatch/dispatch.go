@@ -101,6 +101,11 @@ func New(config Config) *Dispatcher {
 // It returns the CallResult or the CallError that answers it, with the message
 // ID of the CALL (Part 4, section 4.1.4).
 //
+// It handles a signed CALL as the normal message in it (Part 4, section 7.2).
+// It does not check the signature, which that section leaves open: the caller
+// has the CALL. A signed CALL that holds no message gets the CALLERROR
+// FormatViolation.
+//
 // The message is always set. When the CSMS failed, the error tells the caller
 // why, so that it can log it. The message is then a CallError, for example
 // after a fault of the store. Or it is the fallback for an answer that the
@@ -120,6 +125,13 @@ func (d *Dispatcher) HandleCall(
 	station, err := d.station(ctx, identity)
 	if err != nil {
 		return internalError(call.MessageId(), err)
+	}
+
+	signed := call
+
+	call, err = normal(call)
+	if err != nil {
+		return d.refuseSigned(ctx, station, signed, err)
 	}
 
 	message, _ := messageOf(call)
@@ -151,6 +163,41 @@ func (d *Dispatcher) HandleCall(
 	}
 
 	return result, err
+}
+
+// normal returns the message in a signed CALL, and any other CALL as it is:
+// "When a Charging Station or CSMS receives a signed message, it SHALL extract
+// the encapsulated normal message" (Part 4, section 7.2).
+func normal(call ocpp201j.Call) (ocpp201j.Call, error) {
+	if !call.Action().IsSigned() {
+		return call, nil
+	}
+
+	extracted, _, err := ocpp201j.ExtractSigned(call)
+	if err != nil {
+		return call, fmt.Errorf(wrapAction, call.Action(), err)
+	}
+
+	return extracted, nil
+}
+
+// refuseSigned answers a signed CALL that holds no message. A Charging Station
+// that may send nothing yet gets the answer that every other CALL gets.
+func (d *Dispatcher) refuseSigned(
+	ctx context.Context,
+	station chargingstation.ChargingStation,
+	call ocpp201j.Call,
+	fault error,
+) (ocpp201j.CallError, error) {
+	message, _ := messageOf(call)
+	if !station.MaySend(message) {
+		return refuseStation(call.MessageId())
+	}
+
+	return d.reject(
+		ctx, station.Identity(), call, ocpp201j.ErrorCodeFormatViolation,
+		shorten(fault.Error()),
+	)
 }
 
 // station returns the Charging Station with the identity, or a new one when
