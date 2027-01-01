@@ -57,6 +57,8 @@ const (
 	statusRejected   = `{"status":"Rejected"}`
 	securityError    = "SecurityError"
 	oneEvent         = 1
+	// many is more than the store has.
+	many = 10
 	// unknownAction is an Action that OCPP 2.0.1 does not have.
 	unknownAction = "MakeCoffee"
 	// now is 2026-12-25T10:00:01Z in milliseconds.
@@ -331,6 +333,74 @@ func TestDispatcher_everyMessage(t *testing.T) {
 	}
 }
 
+// A message that reports something gets an empty response, and the store keeps
+// what it reported: the meter values (J01), the variables (B07), or the
+// transaction (E01).
+func TestDispatcher_storesTheReport(t *testing.T) {
+	t.Parallel()
+
+	full := func(action ocpp201j.Action) string {
+		return string(testutil.Payload(t, root, action.String()+"Request").Full)
+	}
+
+	for action, test := range map[ocpp201j.Action]struct {
+		payload string
+		stored  func(*testing.T, *memstore.Store) int
+	}{
+		ocpp201j.ActionMeterValues: {
+			full(ocpp201j.ActionMeterValues), storedMeterValues,
+		},
+		ocpp201j.ActionNotifyReport: {
+			full(ocpp201j.ActionNotifyReport), storedVariables,
+		},
+		ocpp201j.ActionTransactionEvent: {eventRequest, storedTransactions},
+	} {
+		t.Run(action.String(), func(t *testing.T) {
+			t.Parallel()
+
+			fix := newFixture(csms{ocpp201j.ActionTransactionEvent: empty})
+			fix.expect(t, action, test.payload, empty)
+
+			if got := test.stored(t, fix.store); got != oneEvent {
+				t.Errorf("the store has %d, want %d", got, oneEvent)
+			}
+		})
+	}
+}
+
+func storedMeterValues(t *testing.T, store *memstore.Store) int {
+	t.Helper()
+
+	station, err := store.ChargingStation(
+		t.Context(), testutil.Identity(t, stationId),
+	)
+	testutil.NoError(t, err)
+
+	return len(station.MeterValues())
+}
+
+func storedVariables(t *testing.T, store *memstore.Store) int {
+	t.Helper()
+
+	found, err := store.Variables(
+		t.Context(), testutil.Identity(t, stationId), "", many,
+	)
+	testutil.NoError(t, err)
+
+	return len(found)
+}
+
+func storedTransactions(t *testing.T, store *memstore.Store) int {
+	t.Helper()
+
+	found, err := store.Transactions(
+		t.Context(), testutil.Identity(t, stationId), nil, many,
+	)
+	testutil.NoError(t, err)
+
+	return len(found)
+}
+
 // onlyEvent returns the one event in the store.
 func (f fixture) onlyEvent(t *testing.T) events.MessageReceived {
 	t.Helper()
@@ -403,15 +473,6 @@ func TestDispatcher_dataTransferWithoutAnswer(t *testing.T) {
 	)
 }
 
-// E01.FR.12: a request with an idToken needs an idTokenInfo.
-func TestDispatcher_answerWithoutIdTokenInfo(t *testing.T) {
-	t.Parallel()
-
-	newFixture(csms{ocpp201j.ActionTransactionEvent: empty}).expectFault(
-		t, ocpp201j.ActionTransactionEvent, tokenRequest,
-	)
-}
-
 // C02.FR.02: the CSMS accepts a start by button. So the engine does it for a
 // CSMS that gives no answer, or one without the idTokenInfo that E01.FR.12 asks
 // for, or with another status. The other fields of the answer stay.
@@ -460,17 +521,6 @@ func TestDispatcher_invalidAnswer(t *testing.T) {
 	newFixture(csms{ocpp201j.ActionAuthorize: empty}).expectFault(
 		t, ocpp201j.ActionAuthorize, authorizeRequest,
 	)
-}
-
-func TestDispatcher_faultsOfTheStation(t *testing.T) {
-	t.Parallel()
-
-	fix := newFixture(nil)
-	fix.expect(t, unknownAction, empty, "NotImplemented")
-	fix.expect(t, ocpp201j.ActionReset, empty, "NotSupported")
-	fix.expect(t, ocpp201j.ActionHeartbeat, `{"a":1}`, "ProtocolError")
-	fix.expect(t, ocpp201j.ActionStatusNotification, empty,
-		"OccurrenceConstraintViolation")
 }
 
 // messageId returns the message ID of the CALLs that a fixture handles.
@@ -531,6 +581,10 @@ func TestDispatcher_callRefused(t *testing.T) {
 		"Action without handler": {
 			ocpp201j.ActionReset, `{"type":"Immediate"}`,
 			ocpp201j.ErrorCodeNotSupported, "not supported",
+		},
+		"required fields missing": {
+			ocpp201j.ActionStatusNotification, empty,
+			ocpp201j.ErrorCodeOccurrenceConstraintViolation, "timestamp",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

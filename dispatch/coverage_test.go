@@ -11,7 +11,7 @@ import (
 // OCPP 2.0.1 has 64 messages. The CSMS takes each one of a Charging Station,
 // and checks the request of each one that it sends. DataTransfer goes both
 // ways.
-func TestDispatcher_everyMessage(t *testing.T) {
+func TestHandlers_everyMessage(t *testing.T) {
 	t.Parallel()
 
 	const messages = 64

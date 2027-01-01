@@ -73,5 +73,15 @@
     "name": "station limit of one EVSE",
     "rule": "K04.FR.03",
     "payload": {"evseId": 1, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "ChargingStationMaxProfile", "chargingProfileKind": "Absolute", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "startSchedule": "2026-12-26T00:00:00Z", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
+  },
+  {
+    "name": "equal periods",
+    "rule": "K01.FR.35",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Relative", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}, {"startPeriod": 0, "limit": 8}]}]}}
+  },
+  {
+    "name": "recurring without start",
+    "rule": "K01.FR.40",
+    "payload": {"evseId": 0, "chargingProfile": {"id": 1, "stackLevel": 0, "chargingProfilePurpose": "TxDefaultProfile", "chargingProfileKind": "Recurring", "recurrencyKind": "Daily", "chargingSchedule": [{"id": 1, "chargingRateUnit": "A", "chargingSchedulePeriod": [{"startPeriod": 0, "limit": 16}]}]}}
   }
 ]

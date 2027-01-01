@@ -41,7 +41,7 @@ type handler func(
 	ctx context.Context,
 	dispatcher *Dispatcher,
 	station chargingstation.ChargingStation,
-	payload json.RawMessage,
+	call ocpp201j.Call,
 ) (json.RawMessage, error)
 
 // answerFunc returns the response to a request of the Charging Station. With a
@@ -71,33 +71,21 @@ type saveFunc[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload] func(
 // handlers returns the handler of each Action that the Dispatcher answers.
 func handlers() map[ocpp201j.Action]handler {
 	all := map[ocpp201j.Action]handler{
-		ocpp201j.ActionAuthorize: handle(
-			ocpp201j.ActionAuthorize, answerAuthorize, saveNothing,
-		),
-		ocpp201j.ActionBootNotification: handle(
-			ocpp201j.ActionBootNotification, answerBoot, saveBoot,
-		),
+		ocpp201j.ActionAuthorize:        handle(answerAuthorize, saveNothing),
+		ocpp201j.ActionBootNotification: handle(answerBoot, saveBoot),
 		ocpp201j.ActionDataTransfer: handle(
-			ocpp201j.ActionDataTransfer, answerDataTransfer,
+			answerDataTransfer,
 			saveEvent[datatransfer.Request, datatransfer.Response],
 		),
-		ocpp201j.ActionHeartbeat: handle(
-			ocpp201j.ActionHeartbeat, answerHeartbeat, saveNothing,
-		),
-		ocpp201j.ActionMeterValues: handle(
-			ocpp201j.ActionMeterValues, acknowledge, saveMeterValues,
-		),
-		ocpp201j.ActionNotifyReport: handle(
-			ocpp201j.ActionNotifyReport, acknowledge, saveReport,
-		),
+		ocpp201j.ActionHeartbeat:    handle(answerHeartbeat, saveNothing),
+		ocpp201j.ActionMeterValues:  handle(acknowledge, saveMeterValues),
+		ocpp201j.ActionNotifyReport: handle(acknowledge, saveReport),
 		ocpp201j.ActionSignCertificate: handle(
-			ocpp201j.ActionSignCertificate, answerSignCertificate, saveNothing,
+			answerSignCertificate, saveNothing,
 		),
-		ocpp201j.ActionStatusNotification: handle(
-			ocpp201j.ActionStatusNotification, acknowledge, saveStatus,
-		),
+		ocpp201j.ActionStatusNotification: handle(acknowledge, saveStatus),
 		ocpp201j.ActionTransactionEvent: handle(
-			ocpp201j.ActionTransactionEvent, answerTransactionEvent,
+			answerTransactionEvent,
 			saveTransactionEvent,
 		),
 	}
@@ -116,39 +104,39 @@ func reports() map[ocpp201j.Action]handler {
 		ocpp201j.ActionFirmwareStatusNotification: report[
 			firmwarestatusnotification.Request,
 			firmwarestatusnotification.Response,
-		](ocpp201j.ActionFirmwareStatusNotification),
+		](),
 		ocpp201j.ActionLogStatusNotification: report[
 			logstatusnotification.Request,
 			logstatusnotification.Response,
-		](ocpp201j.ActionLogStatusNotification),
+		](),
 		ocpp201j.ActionNotifyCustomerInformation: report[
 			notifycustomerinformation.Request,
 			notifycustomerinformation.Response,
-		](ocpp201j.ActionNotifyCustomerInformation),
+		](),
 		ocpp201j.ActionNotifyDisplayMessages: report[
 			notifydisplaymessages.Request,
 			notifydisplaymessages.Response,
-		](ocpp201j.ActionNotifyDisplayMessages),
+		](),
 		ocpp201j.ActionNotifyEvent: report[
 			notifyevent.Request,
 			notifyevent.Response,
-		](ocpp201j.ActionNotifyEvent),
+		](),
 		ocpp201j.ActionNotifyMonitoringReport: report[
 			notifymonitoringreport.Request,
 			notifymonitoringreport.Response,
-		](ocpp201j.ActionNotifyMonitoringReport),
+		](),
 		ocpp201j.ActionPublishFirmwareStatusNotification: report[
 			publishfirmwarestatusnotification.Request,
 			publishfirmwarestatusnotification.Response,
-		](ocpp201j.ActionPublishFirmwareStatusNotification),
+		](),
 		ocpp201j.ActionReservationStatusUpdate: report[
 			reservationstatusupdate.Request,
 			reservationstatusupdate.Response,
-		](ocpp201j.ActionReservationStatusUpdate),
+		](),
 		ocpp201j.ActionSecurityEventNotification: report[
 			securityeventnotification.Request,
 			securityeventnotification.Response,
-		](ocpp201j.ActionSecurityEventNotification),
+		](),
 	}
 }
 
@@ -159,22 +147,21 @@ func chargingReports() map[ocpp201j.Action]handler {
 		ocpp201j.ActionClearedChargingLimit: report[
 			clearedcharginglimit.Request,
 			clearedcharginglimit.Response,
-		](ocpp201j.ActionClearedChargingLimit),
+		](),
 		ocpp201j.ActionNotifyChargingLimit: report[
 			notifycharginglimit.Request,
 			notifycharginglimit.Response,
-		](ocpp201j.ActionNotifyChargingLimit),
+		](),
 		ocpp201j.ActionReportChargingProfiles: report[
 			reportchargingprofiles.Request,
 			reportchargingprofiles.Response,
-		](ocpp201j.ActionReportChargingProfiles),
+		](),
 	}
 }
 
 // handle returns the handler of an Action: it decodes the request, gets the
 // response from answer, saves both with save, and encodes the response.
 func handle[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
-	action ocpp201j.Action,
 	answer answerFunc[Q, R],
 	save saveFunc[Q, R],
 ) handler {
@@ -182,9 +169,9 @@ func handle[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
 		ctx context.Context,
 		dispatcher *Dispatcher,
 		station chargingstation.ChargingStation,
-		payload json.RawMessage,
+		call ocpp201j.Call,
 	) (json.RawMessage, error) {
-		request, err := ocpp201j.DecodeRequest[Q](payload)
+		request, err := ocpp201j.DecodeRequest[Q](call.Payload())
 		if err != nil {
 			return nil, err
 		}
@@ -198,7 +185,7 @@ func handle[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
 			station: station, request: request, response: response,
 		}
 
-		sent, err := finish(ctx, dispatcher, action, done, save)
+		sent, err := finish(ctx, dispatcher, call.Action(), done, save)
 
 		return sent, errors.Join(fault, err)
 	}
@@ -245,10 +232,8 @@ func finish[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
 
 // report returns the handler of a message that only reports something: the
 // CSMS answers with an empty response and saves the event.
-func report[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
-	action ocpp201j.Action,
-) handler {
-	return handle(action, acknowledge[Q, R], saveEvent[Q, R])
+func report[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload]() handler {
+	return handle(acknowledge[Q, R], saveEvent[Q, R])
 }
 
 // acknowledge answers with the response that has no fields.
