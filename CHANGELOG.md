@@ -8,6 +8,31 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### ⚠ BREAKING CHANGES
+
+- `chargingstation.Instruction` has the new field `Done`, and a store must keep
+  it. `Done` is a slice, so Go code can no longer compare two values of
+  `Instruction` with `==`.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+
+### Bug Fixes
+
+- A trigger for every EVSE lets each of them send one message while the status
+  is Pending (F06.FR.11, B02.FR.09). Before, it let them send without end. A
+  TransactionEventRequest may leave out its evse (E01.FR.16), and then it does
+  not tell which EVSE sends, so the limit does not cover it.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- A trigger that the Charging Station completed before its status became Pending
+  no longer lets it send the message again (B02.FR.09).
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- A `Decider` that returns an answer without a required field, and no error,
+  gives no answer. The Charging Station then gets the fallback of the spec, such
+  as Rejected (A02.FR.12). Before, it got InternalError.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- `dispatch.CheckAnswer` also checks the answer to a signed CALL, such as
+  SetVariables-Signed. Before, it returned nil.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+
 ### Documentation
 
 - The testing guide names PostgreSQL 16, the oldest version that EVCore supports,
