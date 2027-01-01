@@ -189,6 +189,8 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 		ConnectorId *int32 `json:"connectorId"`
 		Evse        evse   `json:"evse"`
 		Tbc         bool   `json:"tbc"`
+
+		CertificateType certificateType `json:"certificateType"`
 	}
 
 	_ = json.Unmarshal(call.Payload(), &fields)
@@ -198,6 +200,8 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 		RequestId:   fields.RequestId,
 		EvseId:      cmp.Or(fields.EvseId, fields.Evse.Id),
 		ConnectorId: cmp.Or(fields.ConnectorId, fields.Evse.ConnectorId),
+
+		CertificateType: fields.CertificateType,
 	}, !fields.Tbc
 }
 
@@ -275,22 +279,20 @@ func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 func requested(request triggermessage.Request) (
 	chargingstation.Message, bool,
 ) {
-	action := ocpp201j.Action(request.RequestedMessage())
+	if purpose, ok := certificateOf(request.RequestedMessage()); ok {
+		// The station may repeat the request (A02.FR.17).
+		message := everyMessage(ocpp201j.ActionSignCertificate)
+		message.CertificateType = purpose
 
-	//nolint:exhaustive // Every other value is an Action.
-	switch request.RequestedMessage() {
-	case types.MessageTriggerEnumTypeSignChargingStationCertificate,
-		types.MessageTriggerEnumTypeSignV2GCertificate,
-		types.MessageTriggerEnumTypeSignCombinedCertificate:
-		action = ocpp201j.ActionSignCertificate
-	default:
+		return message, false
 	}
+
+	action := ocpp201j.Action(request.RequestedMessage())
 
 	//nolint:exhaustive // Every other message is sent once.
 	switch action {
-	case ocpp201j.ActionSignCertificate, ocpp201j.ActionNotifyReport:
-		// The station may repeat a SignCertificateRequest (A02.FR.17), and a
-		// report has many parts.
+	case ocpp201j.ActionNotifyReport:
+		// A report has many parts.
 		return everyMessage(action), false
 	case ocpp201j.ActionMeterValues, ocpp201j.ActionTransactionEvent,
 		ocpp201j.ActionStatusNotification:
@@ -301,10 +303,34 @@ func requested(request triggermessage.Request) (
 	}
 }
 
+// certificateType is the purpose of a certificate.
+type certificateType = types.CertificateSigningUseEnumType
+
+// certificateOf returns the certificateType that a certificate trigger asks for
+// (A02.FR.13), and whether the trigger is one. The type is empty for a combined
+// certificate, which serves every purpose: the request need not name it.
+func certificateOf(trigger types.MessageTriggerEnumType) (
+	certificateType, bool,
+) {
+	//nolint:exhaustive // Every other value asks for no certificate.
+	switch trigger {
+	case types.MessageTriggerEnumTypeSignChargingStationCertificate:
+		return types.CertificateSigningUseEnumTypeChargingStationCertificate,
+			true
+	case types.MessageTriggerEnumTypeSignV2GCertificate:
+		return types.CertificateSigningUseEnumTypeV2GCertificate, true
+	case types.MessageTriggerEnumTypeSignCombinedCertificate:
+		return "", true
+	default:
+		return "", false
+	}
+}
+
 // everyMessage returns the messages with the Action, for every EVSE and report.
 func everyMessage(action ocpp201j.Action) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
+		CertificateType: "",
 	}
 }
 
