@@ -8,6 +8,24 @@ with the section names of Conventional Changelog. The project follows
 
 ## [Unreleased]
 
+### Bug Fixes
+
+- A trigger for every EVSE lets each of them send one message while the status
+  is Pending (F06.FR.11, B02.FR.09). Before, it let them send without end.
+  `chargingstation.Instruction` has the new field `Done` for this. A store must
+  keep it.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- A trigger that the Charging Station completed before its status became Pending
+  no longer lets it send the message again (B02.FR.09).
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- A `Decider` that returns an answer without a required field, and no error,
+  gives no answer. The Charging Station then gets the fallback of the spec, such
+  as Rejected (A02.FR.12). Before, it got InternalError.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- `dispatch.CheckAnswer` also checks the answer to a signed CALL, such as
+  SetVariables-Signed. Before, it returned nil.
+  ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+
 ## [v0.8.1] - 2027-01-01
 
 ### Bug Fixes
