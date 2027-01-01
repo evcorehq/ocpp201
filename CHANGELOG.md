@@ -20,6 +20,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a checksum that is not 32 hexadecimal digits in
+  PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
+  1.41.1 and 1.63.1).
+  ([#70](https://github.com/evcorehq/ocpp201/issues/70))
 - `Dispatcher.Sending` refuses a location that does not begin with the scheme of
   a URI in GetLogRequest, PublishFirmwareRequest and UpdateFirmwareRequest
   (Datatypes, sections 2.24

@@ -96,6 +96,7 @@ func callChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionSetChargingProfile:      checked(checkSetProfile),
 		ocpp201j.ActionSetVariables:            obeys(variableRules()...),
 		ocpp201j.ActionTriggerMessage:          obeys(triggerRules()...),
+		ocpp201j.ActionUnpublishFirmware:       obeys(unpublishRules()...),
 		ocpp201j.ActionUpdateFirmware:          obeys(firmwareRules()...),
 	}
 
