@@ -89,7 +89,7 @@ func told(
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
-		Once: once, Accepted: false, Done: nil,
+		Once: once, Accepted: false, Done: nil, Transactions: nil,
 	}
 }
 
@@ -97,7 +97,7 @@ func told(
 func about(action ocpp201j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "",
+		CertificateType: "", TransactionId: nil,
 	}
 }
 
@@ -261,7 +261,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "",
+			CertificateType: "", TransactionId: nil,
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -310,11 +310,12 @@ func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
 // everyEVSE returns the instruction to send the MeterValues of every EVSE.
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
-		MessageId: callId, Once: false, Accepted: false, Done: nil,
+		MessageId: callId, Once: false, Accepted: false,
+		Done: nil, Transactions: nil,
 		Message: chargingstation.Message{
 			Action: ocpp201j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "",
+			CertificateType: "", TransactionId: nil,
 		},
 	}
 }
@@ -333,7 +334,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "",
+			CertificateType: "", TransactionId: nil,
 		}
 	}
 
@@ -341,11 +342,12 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
-		Once: true, Accepted: false, Done: nil,
+		Once: true, Accepted: false, Done: nil, Transactions: nil,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
-		Once: false, Accepted: false, Done: nil,
+		Once: false, Accepted: false,
+		Done: nil, Transactions: nil,
 	})
 
 	for name, test := range map[string]struct {

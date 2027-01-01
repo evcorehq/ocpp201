@@ -10,6 +10,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### ⚠ BREAKING CHANGES
 
+- `chargingstation.Instruction` has the new field `Transactions`, and
+  `chargingstation.Message` has `TransactionId`. A store must keep them. An
+  instruction that an older version stored still loads.
+  ([#68](https://github.com/evcorehq/ocpp201/issues/68))
 - `chargingstation.Instruction` has the new field `Done`, and a store must keep
   it. `Done` is a slice, so Go code can no longer compare two values of
   `Instruction` with `==`.
@@ -24,6 +28,10 @@ with the section names of Conventional Changelog. The project follows
   PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
   1.41.1 and 1.63.1).
   ([#70](https://github.com/evcorehq/ocpp201/issues/70))
+- A trigger for TransactionEvent lets a pending station send one message for each
+  transaction. Before, it could send the events of one transaction without end,
+  when they had no `evse` (B02.FR.09).
+  ([#68](https://github.com/evcorehq/ocpp201/issues/68))
 - `Dispatcher.Sending` refuses a location that does not begin with the scheme of
   a URI in GetLogRequest, PublishFirmwareRequest and UpdateFirmwareRequest
   (Datatypes, sections 2.24
