@@ -32,11 +32,17 @@ with the section names of Conventional Changelog. The project follows
 - `dispatch.CheckAnswer` also checks the answer to a signed CALL, such as
   SetVariables-Signed. Before, it returned nil.
   ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- `chargingstation.ChargingStation.ReportStatus` keeps the last report that
+  arrived. Before, it dropped each report with an older timestamp, so a Charging
+  Station that set a fast clock back kept an old status until the clock caught
+  up.
+  ([#49](https://github.com/evcorehq/ocpp201/pull/49))
 
 ### Documentation
 
 - The testing guide names PostgreSQL 16, the oldest version that EVCore supports,
   in place of 19.
+  ([#49](https://github.com/evcorehq/ocpp201/pull/49))
 
 ## [v0.8.1] - 2027-01-01
 
