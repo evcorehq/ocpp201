@@ -42,7 +42,6 @@ with the section names of Conventional Changelog. The project follows
 
 - The testing guide names PostgreSQL 16, the oldest version that EVCore supports,
   in place of 19.
-  ([#49](https://github.com/evcorehq/ocpp201/pull/49))
 
 ## [v0.8.1] - 2027-01-01
 
