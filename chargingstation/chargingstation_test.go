@@ -97,7 +97,7 @@ func told(
 func about(action ocpp201j.Action, requestId int32) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: &requestId, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: "",
+		CertificateType: "", TransactionId: nil,
 	}
 }
 
@@ -261,7 +261,7 @@ func TestChargingStation_Sent_beforePending(t *testing.T) {
 	} {
 		sent := chargingstation.Message{
 			Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		}
 		asked := everyEVSE()
 		asked.Message = sent
@@ -315,7 +315,7 @@ func everyEVSE() chargingstation.Instruction {
 		Message: chargingstation.Message{
 			Action: ocpp201j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		},
 	}
 }
@@ -334,7 +334,7 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		return chargingstation.Message{
 			Action: connector, RequestId: nil,
 			EvseId: evse, ConnectorId: connectorId,
-			CertificateType: "", TransactionId: "",
+			CertificateType: "", TransactionId: nil,
 		}
 	}
 

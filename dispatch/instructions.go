@@ -193,7 +193,7 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 	}
 
 	type transaction struct {
-		Id string `json:"transactionId"`
+		Id *string `json:"transactionId"`
 	}
 
 	var fields struct {
@@ -342,7 +342,7 @@ func certificateOf(trigger types.MessageTriggerEnumType) (
 func everyMessage(action ocpp201j.Action) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: "",
+		CertificateType: "", TransactionId: nil,
 	}
 }
 
