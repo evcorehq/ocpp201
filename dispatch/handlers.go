@@ -8,6 +8,7 @@ import (
 	"maps"
 
 	"github.com/evcorehq/ocpp201/chargingstation"
+	"github.com/evcorehq/ocpp201/decider"
 	"github.com/evcorehq/ocpp201/events"
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/bootnotification"
@@ -71,7 +72,11 @@ type saveFunc[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload] func(
 // handlers returns the handler of each Action that the Dispatcher answers.
 func handlers() map[ocpp201j.Action]handler {
 	all := map[ocpp201j.Action]handler{
-		ocpp201j.ActionAuthorize:        handle(answerAuthorize, saveNothing),
+		// The engine stores no IdToken, so there is no fallback.
+		ocpp201j.ActionAuthorize: handle(
+			ask(fitting(decider.Decider.Authorize, authorizeRules()...)),
+			saveNothing,
+		),
 		ocpp201j.ActionBootNotification: handle(answerBoot, saveBoot),
 		ocpp201j.ActionDataTransfer: handle(
 			answerDataTransfer,
@@ -81,7 +86,7 @@ func handlers() map[ocpp201j.Action]handler {
 		ocpp201j.ActionMeterValues:  handle(acknowledge, saveMeterValues),
 		ocpp201j.ActionNotifyReport: handle(acknowledge, saveReport),
 		ocpp201j.ActionSignCertificate: handle(
-			answerSignCertificate, saveNothing,
+			askOr(decider.Decider.SignCertificate, noSignature), saveNothing,
 		),
 		ocpp201j.ActionStatusNotification: handle(acknowledge, saveStatus),
 		ocpp201j.ActionTransactionEvent: handle(
