@@ -32,7 +32,13 @@ type Message struct {
 	EvseId *int32 `json:"evseId,omitempty"`
 	// ConnectorId is the connector of that EVSE.
 	ConnectorId *int32 `json:"connectorId,omitempty"`
+	// CertificateType is the certificateType of a SignCertificateRequest. It is
+	// empty when the message does not name it.
+	CertificateType certificateType `json:"certificateType,omitempty"`
 }
+
+// certificateType is the purpose of a certificate.
+type certificateType = types.CertificateSigningUseEnumType
 
 // covers reports whether an instruction for m lets the Charging Station send
 // the other message.
@@ -40,7 +46,9 @@ func (m Message) covers(other Message) bool {
 	return m.Action == other.Action &&
 		fits(m.RequestId, other.RequestId) &&
 		fits(m.EvseId, other.EvseId) &&
-		fits(m.ConnectorId, other.ConnectorId)
+		fits(m.ConnectorId, other.ConnectorId) &&
+		(m.CertificateType == "" || other.CertificateType == "" ||
+			m.CertificateType == other.CertificateType)
 }
 
 // fits reports whether the value of a message is the one that the instruction
@@ -163,9 +171,10 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // report, so it stays.
 //
 // An instruction for every EVSE lets each of them send one message, also when
-// the status becomes Pending after the first one. Outside Pending the Charging
-// Station needs no instruction to send, so a message that names no EVSE ends
-// it there.
+// the status becomes Pending after the first one. An accepted Charging Station
+// needs no instruction to send, so its first message ends the instruction. It
+// then does not count in a later Pending (B02.FR.09). Before the first boot,
+// only a message that names no EVSE does so.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	ended, changed := c.without(func(kept Instruction) bool {
 		return kept.allows(message) && c.ends(kept, message)
@@ -192,12 +201,16 @@ func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 
 // ends reports whether the message completes the instruction.
 func (c ChargingStation) ends(kept Instruction, message Message) bool {
-	if message.Action == ocpp201j.ActionNotifyReport {
-		return kept.Once || kept.RequestId != nil
+	switch {
+	case kept.Once,
+		c.registration == types.RegistrationStatusEnumTypeAccepted:
+		return true
+	case message.Action == ocpp201j.ActionNotifyReport:
+		return kept.RequestId != nil
+	default:
+		return message.EvseId == nil &&
+			c.registration != types.RegistrationStatusEnumTypePending
 	}
-
-	return kept.Once || message.EvseId == nil &&
-		c.registration != types.RegistrationStatusEnumTypePending
 }
 
 // without returns c without the oldest instruction that matches, and whether

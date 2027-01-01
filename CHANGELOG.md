@@ -14,6 +14,9 @@ with the section names of Conventional Changelog. The project follows
   it. `Done` is a slice, so Go code can no longer compare two values of
   `Instruction` with `==`.
   ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- `chargingstation.Message` has the new field `CertificateType`. A store
+  must keep it. An instruction that an older version stored still loads.
+  ([#57](https://github.com/evcorehq/ocpp201/pull/57))
 
 ### Bug Fixes
 
@@ -51,6 +54,17 @@ with the section names of Conventional Changelog. The project follows
   Station that set a fast clock back kept an old status until the clock caught
   up.
   ([#49](https://github.com/evcorehq/ocpp201/pull/49))
+- A trigger for every EVSE ends when an accepted Charging Station sends the
+  message. Before, it stayed, and after a reboot into Pending the other EVSEs
+  could send a message that nobody asked for since (B02.FR.09). When the
+  Charging Station did not answer the trigger before the reboot, it still counts
+  after it.
+  ([#57](https://github.com/evcorehq/ocpp201/pull/57))
+- A trigger for one certificate lets a pending Charging Station send a
+  SignCertificateRequest for that certificateType only (A02.FR.13 and
+  B02.FR.09). A request without a certificateType fits each trigger, and
+  SignCombinedCertificate allows every type.
+  ([#57](https://github.com/evcorehq/ocpp201/pull/57))
 
 ### Documentation
 
