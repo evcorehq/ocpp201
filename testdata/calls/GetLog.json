@@ -1,0 +1,12 @@
+[
+  {
+    "name": "URL",
+    "rule": "",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "ftp://logs.example/a"}}
+  },
+  {
+    "name": "location that is no URL",
+    "rule": "Datatypes, section 2.29",
+    "payload": {"logType": "SecurityLog", "requestId": 1, "log": {"remoteLocation": "logs.example/a"}}
+  }
+]
