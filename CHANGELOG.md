@@ -10,10 +10,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
-- A trigger for every EVSE lets each of them send one message while the status
-  is Pending (F06.FR.11, B02.FR.09). Before, it let them send without end.
-  `chargingstation.Instruction` has the new field `Done` for this. A store must
-  keep it.
+- **BREAKING:** A trigger for every EVSE lets each of them send one message
+  while the status is Pending (F06.FR.11, B02.FR.09). Before, it let them send
+  without end. `chargingstation.Instruction` has the new field `Done` for this.
+  A store must keep it. `Done` is a slice, so Go code can no longer compare two
+  values of `Instruction` with `==`.
   ([#47](https://github.com/evcorehq/ocpp201/pull/47))
 - A trigger that the Charging Station completed before its status became Pending
   no longer lets it send the message again (B02.FR.09).
