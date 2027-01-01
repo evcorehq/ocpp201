@@ -27,44 +27,25 @@ type fallbackFunc[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload] func(
 ) (R, error)
 
 // decisions returns the handler of each message whose answer comes from the
-// Decider without a change.
+// Decider without a change. A message that only asks something gives no event.
 func decisions() map[ocpp201j.Action]handler {
 	return map[ocpp201j.Action]handler{
-		ocpp201j.ActionGet15118EVCertificate: question(
-			ocpp201j.ActionGet15118EVCertificate,
+		ocpp201j.ActionGet15118EVCertificate: handle(
 			askOr(decider.Decider.Get15118EVCertificate, noContract),
+			saveNothing,
 		),
-		ocpp201j.ActionGetCertificateStatus: question(
-			ocpp201j.ActionGetCertificateStatus,
+		ocpp201j.ActionGetCertificateStatus: handle(
 			askOr(decider.Decider.GetCertificateStatus, noCertificateStatus),
+			saveNothing,
 		),
-		ocpp201j.ActionNotifyEVChargingNeeds: decision(
-			ocpp201j.ActionNotifyEVChargingNeeds,
+		ocpp201j.ActionNotifyEVChargingNeeds: handle(
 			askOr(decider.Decider.NotifyEVChargingNeeds, noChargingProfile),
+			saveEvent,
 		),
-		ocpp201j.ActionNotifyEVChargingSchedule: decision(
-			ocpp201j.ActionNotifyEVChargingSchedule,
-			ask(decider.Decider.NotifyEVChargingSchedule),
+		ocpp201j.ActionNotifyEVChargingSchedule: handle(
+			ask(decider.Decider.NotifyEVChargingSchedule), saveEvent,
 		),
 	}
-}
-
-// decision returns the handler of a message that reports something to the
-// CSMS, so that it gives an event.
-func decision[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
-	action ocpp201j.Action,
-	answer answerFunc[Q, R],
-) handler {
-	return handle(action, answer, saveEvent[Q, R])
-}
-
-// question returns the handler of a message that only asks the CSMS
-// something. It gives no event.
-func question[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload](
-	action ocpp201j.Action,
-	answer answerFunc[Q, R],
-) handler {
-	return handle(action, answer, saveNothing[Q, R])
 }
 
 // ask answers with the answer of the Decider. Without one the Charging Station
