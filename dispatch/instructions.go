@@ -37,22 +37,15 @@ func (d *Dispatcher) Answered(
 		return nil
 	}
 
-	station, err := d.station(ctx, identity)
-	if err != nil {
-		return err
-	}
+	return d.end(ctx, identity, func(
+		station chargingstation.ChargingStation,
+	) (chargingstation.ChargingStation, bool) {
+		if isAccepted(answer) {
+			return station.Accept(answer.MessageId().String())
+		}
 
-	end := station.Refuse
-	if isAccepted(answer) {
-		end = station.Accept
-	}
-
-	answered, changed := end(answer.MessageId().String())
-	if !changed {
-		return nil
-	}
-
-	return d.save(ctx, answered)
+		return station.Refuse(answer.MessageId().String())
+	})
 }
 
 // Discard ends the instruction of a CALL that never went out. No answer can
@@ -67,17 +60,33 @@ func (d *Dispatcher) Discard(
 	identity ocpp201j.ChargingStationIdentity,
 	messageId string,
 ) error {
+	return d.end(ctx, identity, func(
+		station chargingstation.ChargingStation,
+	) (chargingstation.ChargingStation, bool) {
+		return station.Refuse(messageId)
+	})
+}
+
+// end changes an instruction of the Charging Station, and saves the station
+// when change reports true.
+func (d *Dispatcher) end(
+	ctx context.Context,
+	identity ocpp201j.ChargingStationIdentity,
+	change func(chargingstation.ChargingStation) (
+		chargingstation.ChargingStation, bool,
+	),
+) error {
 	station, err := d.station(ctx, identity)
 	if err != nil {
 		return err
 	}
 
-	refused, changed := station.Refuse(messageId)
-	if !changed {
+	changed, ok := change(station)
+	if !ok {
 		return nil
 	}
 
-	return d.save(ctx, refused)
+	return d.save(ctx, changed)
 }
 
 // save saves the Charging Station without an event.
@@ -266,7 +275,7 @@ func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 		)
 		instruction.Message, instruction.Once = requested(request)
 
-		return instruction, err == nil && instruction.Action.IsValid()
+		return instruction, err == nil
 	default:
 		return instruction, false
 	}
@@ -291,9 +300,6 @@ func requested(request triggermessage.Request) (
 
 	//nolint:exhaustive // Every other message is sent once.
 	switch action {
-	case ocpp201j.ActionNotifyReport:
-		// A report has many parts.
-		return everyMessage(action), false
 	case ocpp201j.ActionMeterValues, ocpp201j.ActionTransactionEvent,
 		ocpp201j.ActionStatusNotification:
 		// Without an evse, the request is for every one (F06.FR.11).
