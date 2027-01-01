@@ -29,6 +29,20 @@ with the section names of Conventional Changelog. The project follows
   gives no answer. The Charging Station then gets the fallback of the spec, such
   as Rejected (A02.FR.12). Before, it got InternalError.
   ([#47](https://github.com/evcorehq/ocpp201/pull/47))
+- A report without characteristics keeps those that an earlier report gave to the
+  variable. Before, a SummaryInventory deleted the data type, the limits and the
+  allowed values of a FullInventory.
+  ([#53](https://github.com/evcorehq/ocpp201/issues/53))
+- `dispatch.CheckAnswer` takes an absent instance and an empty one as the same
+  (B06.FR.15). Before, such an answer was for another request.
+  ([#54](https://github.com/evcorehq/ocpp201/issues/54))
+- An idToken of type NoAuthorization is accepted also when the answer of the
+  `Decider` has no JSON form (C02.FR.02).
+  ([#55](https://github.com/evcorehq/ocpp201/issues/55))
+- `chargingstation.ChargingStation.RecordMeterValues` keeps the last request that
+  arrived, as `ReportStatus` does. Before, a Charging Station that set a fast
+  clock back kept old values until the clock caught up.
+  ([ocpp16#65](https://github.com/evcorehq/ocpp16/issues/65))
 - `dispatch.CheckAnswer` also checks the answer to a signed CALL, such as
   SetVariables-Signed. Before, it returned nil.
   ([#47](https://github.com/evcorehq/ocpp201/pull/47))
