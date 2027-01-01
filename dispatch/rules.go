@@ -84,9 +84,11 @@ func checkCall(call ocpp201j.Call) error {
 // callChecks returns the check of each Action that the CSMS sends.
 func callChecks() map[ocpp201j.Action]callCheck {
 	checks := map[ocpp201j.Action]callCheck{
+		ocpp201j.ActionCertificateSigned:       obeys(signedRules()...),
 		ocpp201j.ActionClearChargingProfile:    obeys(clearingRules()...),
 		ocpp201j.ActionCustomerInformation:     obeys(customerRules()...),
 		ocpp201j.ActionGetChargingProfiles:     obeys(profileQueryRules()...),
+		ocpp201j.ActionInstallCertificate:      obeys(installRules()...),
 		ocpp201j.ActionRequestStartTransaction: checked(checkStart),
 		ocpp201j.ActionSendLocalList:           obeys(localListRules()...),
 		ocpp201j.ActionSetChargingProfile:      checked(checkSetProfile),

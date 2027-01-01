@@ -3,7 +3,6 @@ package dispatch
 import (
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/cancelreservation"
-	"github.com/evcorehq/ocpp201messages/certificatesigned"
 	"github.com/evcorehq/ocpp201messages/changeavailability"
 	"github.com/evcorehq/ocpp201messages/clearcache"
 	"github.com/evcorehq/ocpp201messages/cleardisplaymessage"
@@ -21,7 +20,6 @@ import (
 	"github.com/evcorehq/ocpp201messages/getreport"
 	"github.com/evcorehq/ocpp201messages/gettransactionstatus"
 	"github.com/evcorehq/ocpp201messages/getvariables"
-	"github.com/evcorehq/ocpp201messages/installcertificate"
 	"github.com/evcorehq/ocpp201messages/publishfirmware"
 	"github.com/evcorehq/ocpp201messages/requeststoptransaction"
 	"github.com/evcorehq/ocpp201messages/reservenow"
@@ -40,7 +38,6 @@ import (
 func plainChecks() map[ocpp201j.Action]callCheck {
 	return map[ocpp201j.Action]callCheck{
 		ocpp201j.ActionCancelReservation:          obeys[cancelreservation.Request](),
-		ocpp201j.ActionCertificateSigned:          obeys[certificatesigned.Request](),
 		ocpp201j.ActionChangeAvailability:         obeys[changeavailability.Request](),
 		ocpp201j.ActionClearCache:                 obeys[clearcache.Request](),
 		ocpp201j.ActionClearDisplayMessage:        obeys[cleardisplaymessage.Request](),
@@ -58,7 +55,6 @@ func plainChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionGetReport:                  obeys[getreport.Request](),
 		ocpp201j.ActionGetTransactionStatus:       obeys[gettransactionstatus.Request](),
 		ocpp201j.ActionGetVariables:               obeys[getvariables.Request](),
-		ocpp201j.ActionInstallCertificate:         obeys[installcertificate.Request](),
 		ocpp201j.ActionPublishFirmware:            obeys[publishfirmware.Request](),
 		ocpp201j.ActionRequestStopTransaction:     obeys[requeststoptransaction.Request](),
 		ocpp201j.ActionReserveNow:                 obeys[reservenow.Request](),
