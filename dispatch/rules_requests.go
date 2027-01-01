@@ -130,6 +130,12 @@ func firmwareRules() []rule[updatefirmware.Request] {
 	return []rule[updatefirmware.Request]{
 		{
 			func(request updatefirmware.Request) bool {
+				return !isURI(request.Firmware().Location().Value())
+			},
+			"firmware.location: must be a URI (Datatypes, section 2.24)",
+		},
+		{
+			func(request updatefirmware.Request) bool {
 				firmware := request.Firmware()
 
 				return hasText(firmware.Signature()) &&
@@ -152,7 +158,7 @@ func firmwareRules() []rule[updatefirmware.Request] {
 			func(request updatefirmware.Request) bool {
 				certificate := request.Firmware().SigningCertificate()
 
-				return hasText(certificate) && !isPEM(certificate.Value())
+				return certificate != nil && !isPEM(certificate.Value())
 			},
 			"firmware.signingCertificate: must be PEM encoded (A00.FR.507)",
 		},

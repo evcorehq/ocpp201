@@ -15,12 +15,10 @@ import (
 	"github.com/evcorehq/ocpp201messages/getdisplaymessages"
 	"github.com/evcorehq/ocpp201messages/getinstalledcertificateids"
 	"github.com/evcorehq/ocpp201messages/getlocallistversion"
-	"github.com/evcorehq/ocpp201messages/getlog"
 	"github.com/evcorehq/ocpp201messages/getmonitoringreport"
 	"github.com/evcorehq/ocpp201messages/getreport"
 	"github.com/evcorehq/ocpp201messages/gettransactionstatus"
 	"github.com/evcorehq/ocpp201messages/getvariables"
-	"github.com/evcorehq/ocpp201messages/publishfirmware"
 	"github.com/evcorehq/ocpp201messages/requeststoptransaction"
 	"github.com/evcorehq/ocpp201messages/reservenow"
 	"github.com/evcorehq/ocpp201messages/reset"
@@ -50,12 +48,10 @@ func plainChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionGetDisplayMessages:         obeys[getdisplaymessages.Request](),
 		ocpp201j.ActionGetInstalledCertificateIds: obeys[getinstalledcertificateids.Request](),
 		ocpp201j.ActionGetLocalListVersion:        obeys[getlocallistversion.Request](),
-		ocpp201j.ActionGetLog:                     obeys[getlog.Request](),
 		ocpp201j.ActionGetMonitoringReport:        obeys[getmonitoringreport.Request](),
 		ocpp201j.ActionGetReport:                  obeys[getreport.Request](),
 		ocpp201j.ActionGetTransactionStatus:       obeys[gettransactionstatus.Request](),
 		ocpp201j.ActionGetVariables:               obeys[getvariables.Request](),
-		ocpp201j.ActionPublishFirmware:            obeys[publishfirmware.Request](),
 		ocpp201j.ActionRequestStopTransaction:     obeys[requeststoptransaction.Request](),
 		ocpp201j.ActionReserveNow:                 obeys[reservenow.Request](),
 		ocpp201j.ActionReset:                      obeys[reset.Request](),

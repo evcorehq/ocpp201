@@ -20,10 +20,18 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a location that does not begin with the scheme of
+  a URI in GetLogRequest, PublishFirmwareRequest and UpdateFirmwareRequest
+  (Datatypes, sections 2.24
+  and 2.29; Messages, section 1.41.1).
+  ([#65](https://github.com/evcorehq/ocpp201/issues/65))
 - `Dispatcher.Sending` refuses a certificate that is not PEM encoded in
   CertificateSignedRequest, InstallCertificateRequest and UpdateFirmwareRequest
-  (A00.FR.507).
-  ([#63](https://github.com/evcorehq/ocpp201/issues/63))
+  (A00.FR.507). It also refuses a
+  PEM block that is no certificate, such as a private key, also when its lines
+  are indented.
+  ([#63](https://github.com/evcorehq/ocpp201/issues/63),
+  [#66](https://github.com/evcorehq/ocpp201/issues/66))
 - `Dispatcher.Sending` refuses a SetVariablesRequest that sets a variable twice,
   also when only one of the entries has an empty instance (B05.FR.13).
   ([#60](https://github.com/evcorehq/ocpp201/issues/60))
