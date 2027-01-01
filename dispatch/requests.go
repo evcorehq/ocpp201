@@ -33,7 +33,6 @@ import (
 	"github.com/evcorehq/ocpp201messages/setvariablemonitoring"
 	"github.com/evcorehq/ocpp201messages/unlockconnector"
 	"github.com/evcorehq/ocpp201messages/unpublishfirmware"
-	"github.com/evcorehq/ocpp201messages/updatefirmware"
 )
 
 // plainChecks returns the check of each Action of the CSMS that has no rule
@@ -71,6 +70,5 @@ func plainChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionSetVariableMonitoring:      obeys[setvariablemonitoring.Request](),
 		ocpp201j.ActionUnlockConnector:            obeys[unlockconnector.Request](),
 		ocpp201j.ActionUnpublishFirmware:          obeys[unpublishfirmware.Request](),
-		ocpp201j.ActionUpdateFirmware:             obeys[updatefirmware.Request](),
 	}
 }

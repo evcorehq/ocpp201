@@ -20,6 +20,13 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses a SetVariablesRequest that sets a variable twice,
+  also when only one of the entries has an empty instance (B05.FR.13).
+  ([#60](https://github.com/evcorehq/ocpp201/issues/60))
+- `Dispatcher.Sending` refuses an UpdateFirmwareRequest that has a signature
+  without a signingCertificate, or the reverse (L01.FR.09 and L01.FR.11). An
+  update that has neither is use case L02, and is still allowed.
+  ([#61](https://github.com/evcorehq/ocpp201/issues/61))
 - A trigger for every EVSE lets each of them send one message while the status
   is Pending (F06.FR.11, B02.FR.09). Before, it let them send without end. A
   TransactionEventRequest may leave out its evse (E01.FR.16), and then it does
