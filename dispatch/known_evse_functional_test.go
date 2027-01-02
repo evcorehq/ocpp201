@@ -16,6 +16,18 @@ import (
 	types "github.com/evcorehq/ocpp201types"
 )
 
+const (
+	// forThird and forFourth ask for the TransactionEventRequest of one EVSE.
+	forThird  = `"TransactionEvent","evse":{"id":3}`
+	forFourth = `"TransactionEvent","evse":{"id":4}`
+)
+
+// ofOther returns the first event of another transaction than eventOf has,
+// with the EVSE.
+func ofOther(evse string) string {
+	return strings.Replace(fmt.Sprintf(eventOf, evse), "t1", "t2", oneTime)
+}
+
 // The CSMS knows the EVSE of a transaction from an event that came before
 // the status Pending. A trigger for another EVSE does not ask for an event of
 // that transaction, also when the event leaves out the EVSE (B02.FR.09). A
@@ -34,12 +46,10 @@ func TestDispatcher_trigger_knownEVSE(t *testing.T) {
 	fix := bootedStation(t, bootAccepted)
 	fix.expect(t, event, fmt.Sprintf(eventOf, onFourth), empty)
 	fix = fix.boots(t, bootPending)
-	fix.trigger(t, `"TransactionEvent","evse":{"id":3}`)
+	fix.trigger(t, forThird)
 	fix.expect(t, event, next, securityError)
-	fix.expect(t, event, strings.Replace(
-		fmt.Sprintf(eventOf, onThird), "t1", "t2", oneTime,
-	), empty)
-	fix.trigger(t, `"TransactionEvent","evse":{"id":4}`)
+	fix.expect(t, event, ofOther(onThird), empty)
+	fix.trigger(t, forFourth)
 	fix.expect(t, event, next, empty)
 }
 
@@ -62,9 +72,35 @@ func TestDispatcher_trigger_knownEVSEForEveryEVSE(t *testing.T) {
 	fix.expect(t, event, later(strings.Replace(
 		fmt.Sprintf(eventOf, ""), `"t1"`, `"T1"`, oneTime,
 	)), empty)
-	fix.expect(t, event, strings.Replace(
-		fmt.Sprintf(eventOf, onFourth), "t1", "t2", oneTime,
-	), securityError)
+	fix.expect(t, event, ofOther(onFourth), securityError)
+}
+
+// A transaction stays on its EVSE. An event that names another EVSE than the
+// one that the CSMS knows for its transaction is not the event that a trigger
+// asked for, whatever the trigger names (B02.FR.09). The transaction that
+// the trigger did ask still gets its answer (B02.FR.02).
+func TestDispatcher_trigger_namesOtherThanKnownEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		event    = ocpp201j.ActionTransactionEvent
+		onThird  = `,"evse":{"id":3}`
+		onFourth = `,"evse":{"id":4}`
+	)
+
+	moved := later(fmt.Sprintf(eventOf, onThird))
+
+	fix := bootedStation(t, bootAccepted)
+	fix.expect(t, event, fmt.Sprintf(eventOf, onFourth), empty)
+	fix = fix.boots(t, bootPending)
+	fix.trigger(t, forThird)
+	fix.expect(t, event, moved, securityError)
+	fix.trigger(t, forFourth)
+	fix.expect(t, event, moved, securityError)
+	fix.trigger(t, eventTrigger)
+	fix.expect(t, event, moved, securityError)
+	fix.expect(t, event, ofOther(onThird), empty)
+	fix.expect(t, event, later(fmt.Sprintf(eventOf, onFourth)), empty)
 }
 
 // lostTransactions is a store that cannot read a transaction.
@@ -122,7 +158,7 @@ func TestDispatcher_trigger_repeatOfKnownEVSE(t *testing.T) {
 
 	fix := bootedStation(t, bootAccepted)
 	fix.expect(t, event, fmt.Sprintf(eventOf, onFourth), empty)
-	fix.trigger(t, `"TransactionEvent","evse":{"id":4}`)
+	fix.trigger(t, forFourth)
 	fix.expect(t, event, next, empty)
 	fix = fix.boots(t, bootPending)
 	fix.expect(t, event, next, empty)

@@ -184,6 +184,10 @@ type sent struct {
 	// last is false when the CALL is a NotifyReportRequest and more parts of
 	// its report follow.
 	last bool
+	// moved is true when the CALL is a TransactionEventRequest of a pending
+	// Charging Station that names another EVSE than the one that the CSMS
+	// knows for its transaction. No trigger asked for it (B02.FR.09).
+	moved bool
 }
 
 // completed returns the station without the instruction that the message
@@ -203,43 +207,65 @@ func completed(
 // does. A TransactionEventRequest names the EVSE of its transaction only once
 // (E01.FR.16). When a pending Charging Station leaves it out, about adds the
 // EVSE that an earlier event of the transaction named. The CSMS knows it, so
-// a trigger for another EVSE did not ask for the event (B02.FR.09). A repeat
-// of an event stays as the Charging Station sent it: it is the same message
-// as before (E13.FR.02).
+// a trigger for another EVSE did not ask for the event (B02.FR.09). A
+// transaction stays on its EVSE, so an event that names another EVSE than
+// that one is marked as moved. A repeat of an event stays as the Charging
+// Station sent it: it is the same message as before (E13.FR.02).
 func (d *Dispatcher) about(
 	ctx context.Context,
 	station chargingstation.ChargingStation,
 	call ocpp201j.Call,
 ) (sent, error) {
 	message, last := messageOf(call)
-	about := sent{message: message, last: last}
+	about := sent{message: message, last: last, moved: false}
 
 	pending := station.RegistrationStatus() ==
 		types.RegistrationStatusEnumTypePending
 	if !pending || call.Action() != ocpp201j.ActionTransactionEvent ||
-		message.EvseId != nil || message.TransactionId == nil ||
-		station.Repeats(message) {
+		message.TransactionId == nil || station.Repeats(message) {
 		return about, nil
 	}
 
+	stored, err := d.stored(ctx, station.Identity(), *message.TransactionId)
+	if err != nil {
+		return about, err
+	}
+
+	known := evseOf(stored)
+	if message.EvseId == nil {
+		about.message.EvseId = known
+
+		return about, nil
+	}
+
+	about.moved = known != nil && *known != *message.EvseId
+
+	return about, nil
+}
+
+// stored returns the transaction as the store has it, or an empty one when
+// the store has no transaction with that transactionId.
+func (d *Dispatcher) stored(
+	ctx context.Context,
+	identity ocpp201j.ChargingStationIdentity,
+	text string,
+) (transaction.Transaction, error) {
 	// The handler refuses a transactionId that is not valid.
-	transactionId, valid := identifier(*message.TransactionId)
+	transactionId, valid := identifier(text)
 	if !valid {
-		return about, nil
+		return transaction.Transaction{}, nil
 	}
 
-	known, err := d.store.Transaction(ctx, station.Identity(), transactionId)
+	known, err := d.store.Transaction(ctx, identity, transactionId)
 	if errors.Is(err, store.ErrNotFound) {
-		return about, nil
+		return transaction.Transaction{}, nil
 	}
 
 	if err != nil {
-		return about, fmt.Errorf("dispatch: load: %w", err)
+		return transaction.Transaction{}, fmt.Errorf("dispatch: load: %w", err)
 	}
 
-	about.message.EvseId = evseOf(known)
-
-	return about, nil
+	return known, nil
 }
 
 // identifier returns the text as an identifierString of at most 36

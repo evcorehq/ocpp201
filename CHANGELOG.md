@@ -36,8 +36,9 @@ with the section names of Conventional Changelog. The project follows
   Before, an event that left out its EVSE (E01.FR.16) counted for the trigger
   of any EVSE, also when an earlier event of the transaction had named its
   EVSE before the status Pending. The transaction that the CSMS did ask then
-  got `SecurityError`. A repeat of an event stays as the Charging Station
-  sent it (E13.FR.02). The new method
+  got `SecurityError`. An event that names another EVSE than the one that
+  the CSMS knows for its transaction gets `SecurityError` too. A repeat of
+  an event stays as the Charging Station sent it (E13.FR.02). The new method
   `chargingstation.ChargingStation.Repeats` says whether a message is one.
   ([#103](https://github.com/evcorehq/ocpp201/issues/103))
 - `chargingstation.ChargingStation.MaySend` holds a transaction to one EVSE.

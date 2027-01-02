@@ -141,7 +141,7 @@ func (d *Dispatcher) HandleCall(
 		return internalError(call.MessageId(), err)
 	}
 
-	if !station.MaySend(sent.message) {
+	if sent.moved || !station.MaySend(sent.message) {
 		return refuseStation(call.MessageId())
 	}
 
