@@ -46,8 +46,8 @@ func networkRules() []rule[setnetworkprofile.Request] {
 			)
 		},
 		"connectionData.ocppCsmsUrl: must be a URL with scheme ws or wss, a " +
-			"host and no fragment (Datatypes, section 2.35; Part 4, " +
-			"section 3.1.1)",
+			"host, no user and no fragment (Datatypes, section 2.35; " +
+			"Part 4, section 3.1.1)",
 	}, {
 		hasUnknownNetwork,
 		"connectionData.apn.preferredNetwork: must be a mobile country code " +
