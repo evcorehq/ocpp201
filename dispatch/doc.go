@@ -45,15 +45,20 @@
 //     32 hexadecimal digits.
 //   - RequestStartTransaction: F01.FR.11 and F02.FR.19, and the rules of
 //     SetChargingProfile for its charging profile.
-//   - SendLocalList: D01.FR.18.
+//   - SendLocalList: D01.FR.18, and C01.FR.17 for the languages and the
+//     personal message of an idTokenInfo.
 //   - SetChargingProfile: K01.FR.03, 16, 22, 31, 35, 38, 40, 41 and 60, and
 //     K04.FR.03. Only a TxProfile has a transactionId (Datatypes, section
 //     2.10).
+//   - SetDisplayMessage: O01.FR.17 and O02.FR.12. The language is a tag of RFC
+//     5646, such as "en-US". A message with format URI has a URI as content.
+//   - SetNetworkProfile: an ocppCsmsUrl that is a URL.
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13.
 //   - UnpublishFirmware: an MD5 checksum of 32 hexadecimal digits.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
-//     signingCertificate is set, and A00.FR.507. Its location is a URI.
+//     signingCertificate is set, and A00.FR.507. Its location is a URI, and
+//     its signature is base64 encoded.
 //
 // A rule that depends on the state of the station, such as the number of
 // phases or the values of its variables, is the work of the CSMS. Sending lets
@@ -70,9 +75,14 @@
 //
 //   - Authorize: for a request with a contract certificate, certificateStatus
 //     and idTokenInfo.status must go together (C07.FR.13 to C07.FR.17). Status
-//     NotAtThisLocation has no evseId (C01.FR.22).
+//     NotAtThisLocation has no evseId (C01.FR.22). The languages and the
+//     personal message obey the rules of SendLocalList.
+//   - Get15118EVCertificate: the exiResponse is base64 encoded.
+//   - GetCertificateStatus: the ocspResult is an OCSPResponse (M06.FR.08 and
+//     M06.FR.09). The Dispatcher does not verify its content.
 //   - TransactionEvent: a request with an idToken needs an idTokenInfo
 //     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
+//     Its texts obey the rules of Authorize.
 //
 // # No answer of the Decider
 //

@@ -31,6 +31,8 @@ func TestDispatcher_answerRules(t *testing.T) {
 
 	for _, action := range []ocpp201j.Action{
 		ocpp201j.ActionAuthorize,
+		ocpp201j.ActionGet15118EVCertificate,
+		ocpp201j.ActionGetCertificateStatus,
 		ocpp201j.ActionTransactionEvent,
 	} {
 		for _, test := range answersOf(t, action) {

@@ -22,10 +22,8 @@ import (
 	"github.com/evcorehq/ocpp201messages/requeststoptransaction"
 	"github.com/evcorehq/ocpp201messages/reservenow"
 	"github.com/evcorehq/ocpp201messages/reset"
-	"github.com/evcorehq/ocpp201messages/setdisplaymessage"
 	"github.com/evcorehq/ocpp201messages/setmonitoringbase"
 	"github.com/evcorehq/ocpp201messages/setmonitoringlevel"
-	"github.com/evcorehq/ocpp201messages/setnetworkprofile"
 	"github.com/evcorehq/ocpp201messages/setvariablemonitoring"
 	"github.com/evcorehq/ocpp201messages/unlockconnector"
 )
@@ -54,10 +52,8 @@ func plainChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionRequestStopTransaction:     obeys[requeststoptransaction.Request](),
 		ocpp201j.ActionReserveNow:                 obeys[reservenow.Request](),
 		ocpp201j.ActionReset:                      obeys[reset.Request](),
-		ocpp201j.ActionSetDisplayMessage:          obeys[setdisplaymessage.Request](),
 		ocpp201j.ActionSetMonitoringBase:          obeys[setmonitoringbase.Request](),
 		ocpp201j.ActionSetMonitoringLevel:         obeys[setmonitoringlevel.Request](),
-		ocpp201j.ActionSetNetworkProfile:          obeys[setnetworkprofile.Request](),
 		ocpp201j.ActionSetVariableMonitoring:      obeys[setvariablemonitoring.Request](),
 		ocpp201j.ActionUnlockConnector:            obeys[unlockconnector.Request](),
 	}

@@ -100,14 +100,24 @@ func count(conditions ...bool) int {
 
 // localListRules are the rules for the Local Authorization List.
 func localListRules() []rule[sendlocallist.Request] {
-	return []rule[sendlocallist.Request]{
-		{
-			func(request sendlocallist.Request) bool {
-				return request.VersionNumber().Value() <= none
-			},
-			"versionNumber: must be greater than 0 (D01.FR.18)",
+	return append(infoRules(listedInfos), rule[sendlocallist.Request]{
+		func(request sendlocallist.Request) bool {
+			return request.VersionNumber().Value() <= none
 		},
+		"versionNumber: must be greater than 0 (D01.FR.18)",
+	})
+}
+
+// listedInfos returns the idTokenInfo of each entry of the list that has one.
+func listedInfos(request sendlocallist.Request) []types.IdTokenInfoType {
+	entries := request.LocalAuthorizationList()
+	infos := make([]types.IdTokenInfoType, none, len(entries))
+
+	for _, entry := range entries {
+		infos = append(infos, oneOrNone(entry.IdTokenInfo())...)
 	}
+
+	return infos
 }
 
 // triggerRules are the rules for the message that the CSMS asks for.
@@ -161,6 +171,15 @@ func firmwareRules() []rule[updatefirmware.Request] {
 				return certificate != nil && !isPEM(certificate.Value())
 			},
 			"firmware.signingCertificate: must be PEM encoded (A00.FR.507)",
+		},
+		{
+			func(request updatefirmware.Request) bool {
+				signature := request.Firmware().Signature()
+
+				return signature != nil && !isBase64(signature.Value())
+			},
+			"firmware.signature: must be base64 encoded (Datatypes, section " +
+				"2.24)",
 		},
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"github.com/evcorehq/ocpp201/decider"
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/authorize"
+	"github.com/evcorehq/ocpp201messages/get15118evcertificate"
+	"github.com/evcorehq/ocpp201messages/getcertificatestatus"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 	types "github.com/evcorehq/ocpp201types"
 )
@@ -49,7 +51,7 @@ type authorization = answered[authorize.Request, authorize.Response]
 
 // authorizeRules are the rules for the answer to an AuthorizeRequest.
 func authorizeRules() []rule[authorization] {
-	return append(certificateRules(),
+	return append(slices.Concat(certificateRules(), shownRules()),
 		rule[authorization]{
 			func(done authorization) bool {
 				info := done.response.IdTokenInfo()
@@ -62,6 +64,14 @@ func authorizeRules() []rule[authorization] {
 				"NotAtThisLocation (C01.FR.22)",
 		},
 	)
+}
+
+// shownRules are the rules for the texts of the answer, which the Charging
+// Station shows.
+func shownRules() []rule[authorization] {
+	return infoRules(func(done authorization) []types.IdTokenInfoType {
+		return []types.IdTokenInfoType{done.response.IdTokenInfo()}
+	})
 }
 
 // certificateRules are the rules for the certificateStatus of an answer.
@@ -173,6 +183,25 @@ type transactionAnswer = answered[
 
 // transactionRules are the rules for the answer to a TransactionEventRequest.
 func transactionRules() []rule[transactionAnswer] {
+	return slices.Concat(tokenRules(), updatedRules())
+}
+
+// updatedRules are the rules for the texts of the answer.
+func updatedRules() []rule[transactionAnswer] {
+	return append(
+		contentRules("updatedPersonalMessage", "Datatypes, section 2.30",
+			func(done transactionAnswer) []types.MessageContentType {
+				return oneOrNone(done.response.UpdatedPersonalMessage())
+			},
+		),
+		infoRules(func(done transactionAnswer) []types.IdTokenInfoType {
+			return oneOrNone(done.response.IdTokenInfo())
+		})...,
+	)
+}
+
+// tokenRules are the rules for the idTokenInfo of the answer.
+func tokenRules() []rule[transactionAnswer] {
 	return []rule[transactionAnswer]{
 		{
 			func(done transactionAnswer) bool {
@@ -200,4 +229,37 @@ func transactionRules() []rule[transactionAnswer] {
 func needsNoAuthorization(request transactionevent.Request) bool {
 	return request.IdToken() != nil && request.IdToken().Type() ==
 		types.IdTokenEnumTypeNoAuthorization
+}
+
+// contractAnswer is a Get15118EVCertificateRequest with its answer.
+type contractAnswer = answered[
+	get15118evcertificate.Request, get15118evcertificate.Response,
+]
+
+// contractRules are the rules for the answer to a Get15118EVCertificateRequest.
+func contractRules() []rule[contractAnswer] {
+	return []rule[contractAnswer]{{
+		func(done contractAnswer) bool {
+			return !isBase64(done.response.ExiResponse().Value())
+		},
+		"exiResponse: must be base64 encoded (Messages, section 1.16.2)",
+	}}
+}
+
+// statusAnswer is a GetCertificateStatusRequest with its answer.
+type statusAnswer = answered[
+	getcertificatestatus.Request, getcertificatestatus.Response,
+]
+
+// ocspRules are the rules for the answer to a GetCertificateStatusRequest.
+func ocspRules() []rule[statusAnswer] {
+	return []rule[statusAnswer]{{
+		func(done statusAnswer) bool {
+			result := done.response.OcspResult()
+
+			return result != nil && !isOCSPResponse(result.Value())
+		},
+		"ocspResult: must be an OCSPResponse, DER and then base64 encoded " +
+			"(M06.FR.08 and M06.FR.09)",
+	}}
 }

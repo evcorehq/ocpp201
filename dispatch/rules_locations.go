@@ -5,6 +5,7 @@ import (
 
 	"github.com/evcorehq/ocpp201messages/getlog"
 	"github.com/evcorehq/ocpp201messages/publishfirmware"
+	"github.com/evcorehq/ocpp201messages/setnetworkprofile"
 )
 
 // uploadRules are the rules for the URL of a log upload.
@@ -34,6 +35,16 @@ func publishRules() []rule[publishfirmware.Request] {
 				"1.41.1)",
 		},
 	}
+}
+
+// networkRules are the rules for a network profile of the Charging Station.
+func networkRules() []rule[setnetworkprofile.Request] {
+	return []rule[setnetworkprofile.Request]{{
+		func(request setnetworkprofile.Request) bool {
+			return !isURI(request.ConnectionData().OcppCsmsUrl().Value())
+		},
+		"connectionData.ocppCsmsUrl: must be a URL (Datatypes, section 2.35)",
+	}}
 }
 
 // schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),
