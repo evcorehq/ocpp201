@@ -53,8 +53,9 @@
 //   - SetDisplayMessage: O01.FR.17 and O02.FR.12. The language is a tag of RFC
 //     5646, such as "en-US". A message with format URI has a URI as content.
 //   - SetNetworkProfile: an ocppCsmsUrl that is a URL of RFC 3986 with a host
-//     and the scheme ws or wss (Part 4, section 3.1.1). A preferred network has
-//     five or six digits (Datatypes, section 2.3).
+//     and the scheme ws or wss (Part 4, section 3.1.1). It has no user and no
+//     fragment (RFC 6455, section 3). A preferred network has five or six
+//     digits (Datatypes, section 2.3).
 //   - SetVariables: B05.FR.13. An Identity is one that a station can connect
 //     with (Part 4, section 3.1.1).
 //   - TriggerMessage: F06.FR.13.
