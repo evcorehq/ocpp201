@@ -24,6 +24,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses an `ocppCsmsUrl` that is no URL of RFC 3986, such
+  as `wss://csms.example.com:notaport/ocpp`, or that has a fragment (Datatypes,
+  section 2.35; Part 4, section 3.1.1). Before, it checked only the scheme and
+  the start of the host.
+  ([#85](https://github.com/evcorehq/ocpp201/issues/85))
 - `Dispatcher.Sending` refuses a SetNetworkProfile whose `preferredNetwork` is
   not a mobile country code and a mobile network code, such as `20404`
   (Datatypes, section 2.3).
