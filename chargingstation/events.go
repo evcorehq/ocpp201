@@ -27,7 +27,8 @@ type Event struct {
 	// the event: its registration status was not Pending. Such an event can
 	// be the answer to an instruction or not. So it takes the place of an
 	// answer, and it does not bind its transaction to the EVSE of an
-	// instruction: see [ChargingStation.Sent].
+	// instruction. It leaves an instruction for another EVSE than the one
+	// that its transaction names later: see [ChargingStation.Sent].
 	Free bool `json:"free,omitempty"`
 }
 
@@ -72,7 +73,7 @@ func (m Message) repeats(event Event) bool {
 // EVSE: see [onOneEVSE].
 func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 	event := c.eventOf(c.triggered, message)
-	settled := settle(c.triggered, event)
+	settled := settle(released(c.triggered, event), event)
 	triggered := withEVSE(settled.near(), event)
 	owned := ownedOf(triggered)
 
@@ -226,6 +227,67 @@ func eventsOf(triggered []Instruction) []Event {
 // to that one.
 func withEVSE(triggered []Instruction, event Event) []Instruction {
 	return moved(triggered, event, Instruction.named)
+}
+
+// released returns the instructions after the event named the EVSE of its
+// transaction, for the earlier events of that transaction that needed no
+// instruction. Such an event held the place of an answer in each instruction
+// that kept it. It leaves an instruction for another EVSE: it was not the
+// answer to that one. So that instruction was free since then, and each event
+// that came later and fits it can be its answer: the instruction gets those.
+// The copy shares the events of the other instructions.
+func released(triggered []Instruction, event Event) []Instruction {
+	leaves := func(kept Instruction) bool { return kept.left(event) != none }
+	if event.EvseId == nil || !slices.ContainsFunc(triggered, leaves) {
+		return triggered
+	}
+
+	events := eventsOf(triggered)
+	copied := slices.Clone(triggered)
+
+	for index, kept := range copied {
+		if leaves(kept) {
+			copied[index].Events = kept.freed(event, events)
+		}
+	}
+
+	return copied
+}
+
+// left returns the number of the oldest event that leaves the instruction when
+// the event names the EVSE of its transaction, or none: see [released]. The
+// number of an event is never 0.
+func (i Instruction) left(event Event) int {
+	if fits(i.EvseId, event.EvseId) {
+		return none
+	}
+
+	for _, earlier := range i.Events {
+		if earlier.Free && earlier.isOf(event.TransactionId) {
+			return earlier.Number
+		}
+	}
+
+	return none
+}
+
+// freed returns the events of the instruction after the event named another
+// EVSE for its transaction: see [released]. events holds every event of the
+// Charging Station, in the order of their numbers. An event keeps no
+// connector, so an instruction that names one gets no later event.
+func (i Instruction) freed(event Event, events []Event) []Event {
+	since := i.left(event)
+
+	return slices.DeleteFunc(slices.Clone(events), func(other Event) bool {
+		if other.isOf(event.TransactionId) {
+			return other.Free || !i.holds(other)
+		}
+
+		fitsLater := i.ConnectorId == nil && other.Number > since &&
+			fits(i.EvseId, other.EvseId)
+
+		return !fitsLater && !i.holds(other)
+	})
 }
 
 // moved returns a copy of the instructions in which those that keep an

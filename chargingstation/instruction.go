@@ -235,6 +235,9 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // for two events of one transaction, also when the events leave out the EVSE
 // (B02.FR.09). An event that the Charging Station sent while it needed no
 // instruction does not tell the EVSE of its transaction: see [Event.Free].
+// When its transaction names another EVSE than the one of an instruction that
+// kept it, that instruction is free again, also for the events that came
+// after it.
 //
 // The other instructions keep every event that they may have asked for, so
 // that none of them counts twice. The state of a pending Charging Station
