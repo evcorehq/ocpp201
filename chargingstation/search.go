@@ -33,10 +33,10 @@ func (i Instruction) tried(event Event) []Event {
 // be on any EVSE: the search is about the other events only. See [Event.Free].
 //
 // The Charging Station decides how long the search is, so it has at most
-// maxSearch steps. It takes the transactions in the order of their first
-// events. When the steps run out, it starts once more, with the transaction
-// that has the most events first: see [mostFirst]. After those steps too, the
-// event counts as not asked for.
+// maxSearch steps. It takes the transactions in the order in which they
+// joined the search: see [bound]. When the steps run out, it starts once
+// more, with the transaction that has the most events first: see
+// [mostFirst]. After those steps too, the event counts as not asked for.
 func onOneEVSE(triggered []Instruction) bool {
 	inOrder, count := bound(triggered)
 
@@ -117,8 +117,9 @@ func evsesOf(
 // bound returns one event of each transaction that must be on the EVSE of an
 // instruction for one EVSE: it has more than one event, none of them names an
 // EVSE, and they do not all fit in the instructions for every EVSE. The
-// transactions are in the order of their first events. It also returns the
-// number of events of each transaction, by the key of its events.
+// transactions are in the order in which they joined the search: each one
+// joins with its first event that makes all of this true. It also returns
+// the number of events of each transaction, by the key of its events.
 func bound(triggered []Instruction) ([]Event, map[string]int) {
 	every := newOwners(slices.DeleteFunc(
 		slices.Clone(triggered), func(kept Instruction) bool {

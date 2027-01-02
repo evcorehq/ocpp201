@@ -256,9 +256,9 @@ func TestChargingStation_MaySend_mostEventsFirst(t *testing.T) {
 	}
 }
 
-// The first search takes the transactions in the order of their first
-// events. So the transactions of the Charging Station can fill every EVSE to
-// its last trigger when they come in an order that fits: each pair of EVSEs
+// The first search takes the transactions in the order in which they joined
+// it. So the transactions of the Charging Station can fill every EVSE to its
+// last trigger when they come in an order that fits: each pair of EVSEs
 // takes transactions with 6, 2 and 2 events and with 5, 3 and 2 events. The
 // Charging Station may send each of those events (B02.FR.02). A search that
 // starts with the transaction that has the most events runs out of steps

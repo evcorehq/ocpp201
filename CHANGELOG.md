@@ -34,9 +34,9 @@ with the section names of Conventional Changelog. The project follows
   sent before the status Pending no longer uses up the trigger for another
   EVSE than the one that its transaction names later. The search for the
   EVSE of each transaction has at most 1,024 steps, first with the
-  transactions in the order of their first events, then with the one that has
-  the most events first. Some cases with dozens of triggers need more, and
-  their event is refused: the CSMS cannot check it.
+  transactions in the order in which they joined the search, then with the
+  one that has the most events first. Some cases with dozens of triggers need
+  more, and their event is refused: the CSMS cannot check it.
   `chargingstation.Event` has the new field `Free` for such an event. A store
   must keep it. An event that an older version stored still loads.
   ([#100](https://github.com/evcorehq/ocpp201/issues/100))
