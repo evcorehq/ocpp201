@@ -24,6 +24,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `Dispatcher.Sending` refuses an `ocppCsmsUrl` without a host, such as `wss:`,
+  or with a scheme other than `ws` and `wss` (Datatypes, section 2.35; Part 4,
+  section 3.1.1).
+  ([#78](https://github.com/evcorehq/ocpp201/issues/78))
 - The CSMS no longer sends a language that is no language tag of RFC 5646, such
   as `en_US`, or a message with format URI whose content is no URI (C01.FR.17,
   O01.FR.17 and O02.FR.12; Enumerations, section 3.51). `Dispatcher.Sending`
