@@ -33,6 +33,7 @@ var languageTag = regexp.MustCompile(`(?i)^(` +
 
 // The characters of a URL, each one plain or escaped (RFC 3986, section 2).
 const (
+	zoneCharacter = `([A-Za-z0-9._~-]|%[0-9A-Fa-f]{2})`
 	hostCharacter = `([A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})`
 	userCharacter = `(` + hostCharacter + `|:)`
 	pathCharacter = `(` + hostCharacter + `|[:@/])`
@@ -44,7 +45,7 @@ const (
 var urlForm = regexp.MustCompile(
 	`^[A-Za-z][A-Za-z0-9+.-]*://(` + userCharacter + `*@)?` +
 		`(` + hostCharacter + `+` +
-		`|\[(?P<address>[0-9A-Fa-f:.]+)(%25` + hostCharacter + `+)?\]` +
+		`|\[(?P<address>[0-9A-Fa-f:.]+)(%25` + zoneCharacter + `+)?\]` +
 		`|\[[Vv][0-9A-Fa-f]+\.[A-Za-z0-9._~!$&'()*+,;=:-]+\])(:[0-9]*)?` +
 		`(/` + pathCharacter + `*)?(\?(` + pathCharacter + `|\?)*)?` +
 		`(#(` + pathCharacter + `|\?)*)?$`,
