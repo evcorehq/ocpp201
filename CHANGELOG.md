@@ -28,9 +28,10 @@ with the section names of Conventional Changelog. The project follows
   PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
   1.41.1 and 1.63.1).
   ([#70](https://github.com/evcorehq/ocpp201/issues/70))
-- A trigger for TransactionEvent lets a pending station send one message for each
-  transaction. Before, it could send the events of one transaction without end,
-  when they had no `evse` (B02.FR.09).
+- A trigger for the TransactionEvent of every EVSE lets a pending station send
+  each transaction only once, also when the event has no `evse`. Before, it
+  could send the events of one transaction without end (B02.FR.09). Each EVSE
+  still sends one event, and a trigger for one EVSE still ends with it.
   ([#68](https://github.com/evcorehq/ocpp201/issues/68))
 - `Dispatcher.Sending` refuses a location that does not begin with the scheme of
   a URI in GetLogRequest, PublishFirmwareRequest and UpdateFirmwareRequest
