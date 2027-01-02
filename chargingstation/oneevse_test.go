@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/evcorehq/ocpp201/chargingstation"
+	"github.com/evcorehq/ocpp201j"
 )
 
 // numbered returns an event of the transaction with the seqNo. It names the
@@ -179,5 +180,38 @@ func TestChargingStation_Sent_keepsEveryEvent(t *testing.T) {
 
 	if station.MaySend(messages[oldest]) {
 		t.Error("a second event of the first transaction may go")
+	}
+}
+
+// When there are too many instructions, the oldest one that is over goes. The
+// other ones keep all their events: a transaction that sent its event for an
+// instruction for every EVSE gets no second place (B02.FR.09).
+func TestChargingStation_Trigger_fullKeepsEvents(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse = 1, 2
+		seqNo, nextSeqNo      = 1, 2
+		// beats fills the list next to the two instructions for events.
+		beats = 63
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+
+	station := sendsAll(t, askedForEvents(t, []*int32{nil}),
+		[]chargingstation.Message{
+			numbered("A", seqNo, two), numbered("C", seqNo, one),
+		})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{one}),
+		[]chargingstation.Message{numbered("B", seqNo, one)})
+
+	for call := range beats {
+		station = station.Trigger(told(
+			"beat"+strconv.Itoa(call), ocpp201j.ActionHeartbeat, true,
+		))
+	}
+
+	if station.MaySend(numbered("A", nextSeqNo, nil)) {
+		t.Errorf("a second event may go: %+v", station.Triggered())
 	}
 }
