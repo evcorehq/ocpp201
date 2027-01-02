@@ -104,7 +104,8 @@ func evsesOf(
 
 // bound returns the transactions that must be on the EVSE of an instruction
 // for one EVSE: they have more than one event, none of them names an EVSE, and
-// they do not all fit in the instructions for every EVSE.
+// they do not all fit in the instructions for every EVSE. The one with the
+// most events comes first: see [mostFirst].
 func bound(triggered []Instruction) []string {
 	every := newOwners(slices.DeleteFunc(
 		slices.Clone(triggered), func(kept Instruction) bool {
@@ -113,10 +114,10 @@ func bound(triggered []Instruction) []string {
 	))
 
 	var (
-		transactions []string
-		count        = make(map[string]int)
-		full         = make(map[string]bool)
-		listed       = make(map[string]bool)
+		found  []Event
+		count  = make(map[string]int)
+		full   = make(map[string]bool)
+		listed = make(map[string]bool)
 	)
 
 	for _, event := range unnamed(triggered) {
@@ -127,8 +128,25 @@ func bound(triggered []Instruction) []string {
 		if full[key] && count[key] > one && !listed[key] {
 			listed[key] = true
 
-			transactions = append(transactions, event.TransactionId)
+			found = append(found, event)
 		}
+	}
+
+	return mostFirst(found, count)
+}
+
+// mostFirst returns the transactions of the events, the one with the most
+// events first. count has the number of events of each transaction, by the
+// key of its events. A transaction with more events has fewer EVSEs to be
+// on, so the search finds the EVSE of each one in fewer steps.
+func mostFirst(events []Event, count map[string]int) []string {
+	slices.SortStableFunc(events, func(event, other Event) int {
+		return count[other.key()] - count[event.key()]
+	})
+
+	transactions := make([]string, len(events))
+	for index, event := range events {
+		transactions[index] = event.TransactionId
 	}
 
 	return transactions

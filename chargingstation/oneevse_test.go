@@ -215,3 +215,39 @@ func TestChargingStation_Trigger_fullKeepsEvents(t *testing.T) {
 		t.Errorf("a second event may go: %+v", station.Triggered())
 	}
 }
+
+// The search for the EVSE of each transaction starts with the transaction
+// that has the most events: it has the fewest EVSEs to be on. So a
+// transaction with three events finds the only EVSE with three triggers,
+// also after five transactions with two events each (B02.FR.02).
+func TestChargingStation_MaySend_mostEventsFirst(t *testing.T) {
+	t.Parallel()
+
+	const (
+		evses, widest       = 6, 1
+		seqNo, nextSeqNo    = 1, 2
+		lastSeqNo, lastTx   = 3, "T6"
+		triggersOfEachOther = 2
+	)
+
+	asked := []*int32{new(int32(widest))}
+	for evseId := int32(widest); evseId <= evses; evseId++ {
+		for range triggersOfEachOther {
+			asked = append(asked, new(evseId))
+		}
+	}
+
+	station := askedForEvents(t, asked)
+
+	for transaction := range evses {
+		transactionId := "T" + strconv.Itoa(transaction+widest)
+		station = sendsAll(t, station, []chargingstation.Message{
+			numbered(transactionId, seqNo, nil),
+			numbered(transactionId, nextSeqNo, nil),
+		})
+	}
+
+	if !station.MaySend(numbered(lastTx, lastSeqNo, nil)) {
+		t.Error("the transaction with three events may not send the third")
+	}
+}
