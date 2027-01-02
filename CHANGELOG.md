@@ -26,6 +26,21 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `chargingstation.ChargingStation.MaySend` holds a transaction to one EVSE.
+  Before, a pending Charging Station with triggers for EVSE 1 and 2 could send
+  two events of one transaction, when those left out the EVSE (E01.FR.16). The
+  second one got an answer, and the event of the other EVSE got
+  `SecurityError` (B02.FR.09, B02.FR.02). An event that the Charging Station
+  sent before the status Pending no longer uses up the trigger for another
+  EVSE than the one that its transaction names later.
+  `chargingstation.Event` has the new field `Free` for such an event. A store
+  must keep it. An event that an older version stored still loads.
+  ([#100](https://github.com/evcorehq/ocpp201/issues/100))
+- The instructions of a pending Charging Station keep every event that they
+  may have asked for. The limit of 256 events, which no release has, forgot
+  the oldest ones, so a transaction could send a second event for a trigger
+  for every EVSE (B02.FR.09).
+  ([#101](https://github.com/evcorehq/ocpp201/issues/101))
 - Only the Variable `BasicAuthPassword` of the Component `SecurityCtrlr`, each
   without an instance, is the password of the Charging Station. Before, a
   Variable of that name in a Component with an instance or an EVSE counted too,
@@ -36,9 +51,8 @@ with the section names of Conventional Changelog. The project follows
   ([#98](https://github.com/evcorehq/ocpp201/issues/98))
 - A pending Charging Station no longer costs more with each
   TransactionEventRequest that a trigger asked for. An instruction keeps an
-  event only when it can be the one that asked for it, and the instructions
-  that are not over keep the last 256 events. Before, 64 triggers for the
-  events of 4 transactions cost 366 ms for each message and 395 KB for the
+  event only when it can be the one that asked for it. Before, 64 triggers for
+  the events of 4 transactions cost 366 ms for each message and 395 KB for the
   Charging Station. Now they cost less than 2 ms and 17 KB. A Charging Station
   that sends only what the CSMS asked for gets the same answers.
   ([#95](https://github.com/evcorehq/ocpp201/issues/95))

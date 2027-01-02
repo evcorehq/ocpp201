@@ -12,17 +12,18 @@ const (
 	// CSMS has one CALL in flight, so only instructions that got no answer add
 	// up, and those that stay for a repeat: see [ChargingStation.Sent].
 	maxInstructions = 64
-	// maxEvents bounds the events that the instructions keep that are not over.
-	// An instruction for every EVSE keeps one of each transaction, and the CSMS
-	// does not know how many transactions a Charging Station has. Each event
-	// is stored, and compared for each message.
-	maxEvents = 256
+	// maxSearch bounds the steps of the search for the EVSE of each
+	// transaction: see [onOneEVSE].
+	maxSearch = 1024
 	// first is the index of the oldest instruction, one the length of one
-	// instruction in a slice, and noIndex what slices.IndexFunc returns when it
-	// finds none.
+	// instruction in a slice, none the length of an empty one, and noIndex
+	// what slices.IndexFunc returns when it finds none.
 	first   = 0
 	one     = 1
+	none    = 0
 	noIndex = -1
+	// noEVSE stands for an EVSE that no instruction names.
+	noEVSE int32 = -1
 )
 
 // Message is what decides whether a pending Charging Station may send a
@@ -97,8 +98,7 @@ type Instruction struct {
 	Done []int32 `json:"done,omitempty"`
 	// Events holds the TransactionEventRequests that the CALL may have asked
 	// for. Such a message can leave out its EVSE (E01.FR.16), so more than one
-	// instruction can hold it. The instructions that are not over hold the
-	// last 256 events only.
+	// instruction can hold it.
 	Events []Event `json:"events,omitempty"`
 }
 
@@ -231,8 +231,14 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // It ends with the others when a BootNotificationRequest gets another status
 // than Pending, and before them when there are too many.
 //
-// The other instructions keep the last 256 events. An older one counts as not
-// sent, so no event is refused for that limit.
+// A transaction is on one EVSE. So two instructions for two EVSEs do not ask
+// for two events of one transaction, also when the events leave out the EVSE
+// (B02.FR.09). An event that the Charging Station sent while it needed no
+// instruction does not tell the EVSE of its transaction: see [Event.Free].
+//
+// The other instructions keep every event that they may have asked for, so
+// that none of them counts twice. The state of a pending Charging Station
+// grows with the events that it sends for its instructions.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
 	if c.isRepeated(message) {
 		return c, false
