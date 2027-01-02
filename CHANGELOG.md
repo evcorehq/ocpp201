@@ -29,7 +29,7 @@ with the section names of Conventional Changelog. The project follows
   (Datatypes, section 2.3).
   ([#82](https://github.com/evcorehq/ocpp201/issues/82))
 - `Dispatcher.Sending` refuses an identity that no Charging Station can connect
-  with, such as `CS:1`: in SetVariables, for
+  with, such as `CS:1` or an empty one: in SetVariables, for
   SecurityCtrlr.Identity (Part 4, section 3.1.1).
   ([#80](https://github.com/evcorehq/ocpp201/issues/80))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` without a host, such as `wss:`,

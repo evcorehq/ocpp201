@@ -63,5 +63,10 @@
     "name": "name of another component",
     "rule": "",
     "payload": {"setVariableData": [{"attributeValue": "CS:1", "component": {"name": "LocalController"}, "variable": {"name": "Identity"}}]}
+  },
+  {
+    "name": "empty identity",
+    "rule": "Part 4, section 3.1.1",
+    "payload": {"setVariableData": [{"attributeValue": "", "component": {"name": "SecurityCtrlr"}, "variable": {"name": "Identity"}}]}
   }
 ]

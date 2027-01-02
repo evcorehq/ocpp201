@@ -10,12 +10,14 @@ import (
 )
 
 // setsForbiddenIdentity reports whether the request sets an identity that no
-// Charging Station can connect with.
+// Charging Station can connect with. An empty one is no identity: the
+// connection URL then has none.
 func setsForbiddenIdentity(request setvariables.Request) bool {
 	return slices.ContainsFunc(request.SetVariableData(),
 		func(data types.SetVariableDataType) bool {
-			return setsIdentity(data) &&
-				!isIdentity(data.AttributeValue().Value())
+			value := data.AttributeValue().Value()
+
+			return setsIdentity(data) && (value == "" || !isIdentity(value))
 		})
 }
 
@@ -28,8 +30,8 @@ func setsIdentity(data types.SetVariableDataType) bool {
 		strings.EqualFold(data.Variable().Name().Value(), "Identity")
 }
 
-// isIdentity reports whether text can be the identity of a Charging Station
-// (Part 4, section 3.1.1).
+// isIdentity reports whether text has the characters and the length of the
+// identity of a Charging Station (Part 4, section 3.1.1).
 func isIdentity(text string) bool {
 	_, err := ocpp201j.NewChargingStationIdentity(text)
 
