@@ -54,7 +54,8 @@
 //     5646, such as "en-US". A message with format URI has a URI as content.
 //   - SetNetworkProfile: an ocppCsmsUrl that is a URL with a host and the
 //     scheme ws or wss (Part 4, section 3.1.1).
-//   - SetVariables: B05.FR.13.
+//   - SetVariables: B05.FR.13. An Identity is one that a station can connect
+//     with (Part 4, section 3.1.1).
 //   - TriggerMessage: F06.FR.13.
 //   - UnpublishFirmware: an MD5 checksum of 32 hexadecimal digits.
 //   - UpdateFirmware: L01.FR.09 and L01.FR.11, when only one of signature and
