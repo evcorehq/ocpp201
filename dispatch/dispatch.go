@@ -136,8 +136,12 @@ func (d *Dispatcher) HandleCall(
 		return d.refuseSigned(ctx, station, signed, err)
 	}
 
-	message, _ := messageOf(call)
-	if !station.MaySend(message) {
+	sent, err := d.about(ctx, station, call)
+	if err != nil {
+		return internalError(call.MessageId(), err)
+	}
+
+	if sent.moved || !station.MaySend(sent.message) {
 		return refuseStation(call.MessageId())
 	}
 
@@ -146,7 +150,7 @@ func (d *Dispatcher) HandleCall(
 		return d.refuseAction(ctx, identity, call)
 	}
 
-	payload, fault := d.run(ctx, handle, station, call)
+	payload, fault := d.run(ctx, handle, station, call, sent)
 	if payload == nil {
 		return d.refuse(ctx, identity, call, fault)
 	}

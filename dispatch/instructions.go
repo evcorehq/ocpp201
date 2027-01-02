@@ -4,13 +4,18 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/evcorehq/ocpp201/chargingstation"
+	"github.com/evcorehq/ocpp201/store"
+	"github.com/evcorehq/ocpp201/transaction"
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/getbasereport"
 	"github.com/evcorehq/ocpp201messages/getreport"
+	"github.com/evcorehq/ocpp201messages/transactionevent"
 	"github.com/evcorehq/ocpp201messages/triggermessage"
 	types "github.com/evcorehq/ocpp201types"
 )
@@ -115,6 +120,7 @@ func (d *Dispatcher) run(
 	handle handler,
 	station chargingstation.ChargingStation,
 	call ocpp201j.Call,
+	sent sent,
 ) (json.RawMessage, error) {
 	ask := func(station chargingstation.ChargingStation) (
 		json.RawMessage, error,
@@ -127,7 +133,7 @@ func (d *Dispatcher) run(
 		return payload, err
 	}
 
-	ended, completes := completed(station, call)
+	ended, completes := completed(station, sent)
 	if !completes {
 		return ask(station)
 	}
@@ -172,18 +178,128 @@ func (d *Dispatcher) reopen(
 	return d.save(ctx, station)
 }
 
-// completed returns the station without the instruction that its message
+// sent is what a CALL of the Charging Station is about.
+type sent struct {
+	message chargingstation.Message
+	// last is false when the CALL is a NotifyReportRequest and more parts of
+	// its report follow.
+	last bool
+	// moved is true when the CALL is a TransactionEventRequest of a pending
+	// Charging Station that names another EVSE than the one that the CSMS
+	// knows for its transaction. No trigger asked for it (B02.FR.09).
+	moved bool
+}
+
+// completed returns the station without the instruction that the message
 // completes, and false when it completes none.
 func completed(
 	station chargingstation.ChargingStation,
-	call ocpp201j.Call,
+	sent sent,
 ) (chargingstation.ChargingStation, bool) {
-	message, last := messageOf(call)
-	if !last {
+	if !sent.last {
 		return station, false
 	}
 
-	return station.Sent(message)
+	return station.Sent(sent.message)
+}
+
+// about returns what a CALL of the Charging Station is about, as messageOf
+// does. A TransactionEventRequest names the EVSE of its transaction only once
+// (E01.FR.16). When a pending Charging Station leaves it out, about adds the
+// EVSE that an earlier event of the transaction named. The CSMS knows it, so
+// a trigger for another EVSE did not ask for the event (B02.FR.09). A
+// transaction stays on its EVSE, so an event that names another EVSE than
+// that one is marked as moved. A repeat of an event stays as the Charging
+// Station sent it: it is the same message as before (E13.FR.02).
+func (d *Dispatcher) about(
+	ctx context.Context,
+	station chargingstation.ChargingStation,
+	call ocpp201j.Call,
+) (sent, error) {
+	message, last := messageOf(call)
+	about := sent{message: message, last: last, moved: false}
+
+	pending := station.RegistrationStatus() ==
+		types.RegistrationStatusEnumTypePending
+	if !pending || call.Action() != ocpp201j.ActionTransactionEvent ||
+		message.TransactionId == nil || station.Repeats(message) {
+		return about, nil
+	}
+
+	stored, err := d.stored(ctx, station.Identity(), *message.TransactionId)
+	if err != nil {
+		return about, err
+	}
+
+	known := evseOf(stored)
+	if message.EvseId == nil {
+		about.message.EvseId = known
+
+		return about, nil
+	}
+
+	about.moved = known != nil && *known != *message.EvseId
+
+	return about, nil
+}
+
+// stored returns the transaction as the store has it, or an empty one when
+// the store has no transaction with that transactionId.
+func (d *Dispatcher) stored(
+	ctx context.Context,
+	identity ocpp201j.ChargingStationIdentity,
+	text string,
+) (transaction.Transaction, error) {
+	// The handler refuses a transactionId that is not valid.
+	transactionId, valid := identifier(text)
+	if !valid {
+		return transaction.Transaction{}, nil
+	}
+
+	known, err := d.store.Transaction(ctx, identity, transactionId)
+	if errors.Is(err, store.ErrNotFound) {
+		return transaction.Transaction{}, nil
+	}
+
+	if err != nil {
+		return transaction.Transaction{}, fmt.Errorf("dispatch: load: %w", err)
+	}
+
+	return known, nil
+}
+
+// identifier returns the text as an identifierString of at most 36
+// characters, and false when it is not one.
+func identifier(text string) (types.IdentifierString36, bool) {
+	value, err := types.NewIdentifierString36(text)
+
+	return value, err == nil
+}
+
+// evseOf returns the EVSE that the first event of the transaction with an
+// EVSE names, or nil.
+func evseOf(known transaction.Transaction) *int32 {
+	reported := known.Updated()
+
+	started, isStarted := known.Started()
+	if isStarted {
+		reported = slices.Concat(
+			[]transactionevent.Request{started}, reported,
+		)
+	}
+
+	ended, isEnded := known.Ended()
+	if isEnded {
+		reported = append(reported, ended)
+	}
+
+	for _, event := range reported {
+		if event.Evse() != nil {
+			return new(event.Evse().Id().Value())
+		}
+	}
+
+	return nil
 }
 
 // messageOf returns what a CALL of the Charging Station is about, and false
@@ -196,7 +312,7 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 		ConnectorId *number `json:"connectorId"`
 	}
 
-	type transaction struct {
+	type info struct {
 		Id *string `json:"transactionId"`
 	}
 
@@ -209,7 +325,7 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 		Tbc         bool    `json:"tbc"`
 
 		CertificateType certificateType `json:"certificateType"`
-		TransactionInfo transaction     `json:"transactionInfo"`
+		TransactionInfo info            `json:"transactionInfo"`
 	}
 
 	_ = json.Unmarshal(call.Payload(), &fields)

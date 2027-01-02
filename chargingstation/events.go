@@ -38,11 +38,12 @@ func (e Event) isOf(transactionId string) bool {
 	return strings.EqualFold(e.TransactionId, transactionId)
 }
 
-// isRepeated reports whether the message is an event that the Charging Station
-// sent before for an instruction that it still has. A repeat names no other
-// EVSE than the one of the transaction, and fits the instruction as the first
-// one did.
-func (c ChargingStation) isRepeated(message Message) bool {
+// Repeats reports whether the message is a TransactionEventRequest that the
+// Charging Station sent before for an instruction that it still has. A repeat
+// names no other EVSE than the one of the transaction, and fits the
+// instruction as the first one did. [ChargingStation.MaySend] allows it, and
+// [ChargingStation.Sent] changes nothing for it.
+func (c ChargingStation) Repeats(message Message) bool {
 	return message.isEvent() && message.SeqNo != nil &&
 		slices.ContainsFunc(c.triggered, func(kept Instruction) bool {
 			return kept.covers(message) &&
