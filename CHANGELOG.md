@@ -32,11 +32,16 @@ with the section names of Conventional Changelog. The project follows
   second one got an answer, and the event of the other EVSE got
   `SecurityError` (B02.FR.09, B02.FR.02). An event that the Charging Station
   sent before the status Pending no longer uses up the trigger for another
-  EVSE than the one that its transaction names later. That trigger then also
-  counts for the events that came in between.
+  EVSE than the one that its transaction names later.
   `chargingstation.Event` has the new field `Free` for such an event. A store
   must keep it. An event that an older version stored still loads.
   ([#100](https://github.com/evcorehq/ocpp201/issues/100))
+- A trigger that gets free is also free for the events that came in between.
+  An event that a Charging Station sent before the status Pending holds the
+  trigger of an EVSE until its transaction names another EVSE. Before, an
+  event that came in between could not move to that trigger, so the event
+  that the other trigger asked for got `SecurityError` (B02.FR.02).
+  ([#104](https://github.com/evcorehq/ocpp201/issues/104))
 - The instructions of a pending Charging Station keep every event that they
   may have asked for. The limit of 256 events, which no release has, forgot
   the oldest ones, so a transaction could send a second event for a trigger
