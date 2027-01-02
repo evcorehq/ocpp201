@@ -73,7 +73,7 @@ func (m Message) repeats(event Event) bool {
 func (c ChargingStation) sentEvent(message Message) (ChargingStation, bool) {
 	event := c.eventOf(c.triggered, message)
 	settled := settle(c.triggered, event)
-	triggered := withEVSE(settled.open(), event)
+	triggered := withEVSE(settled.near(), event)
 	owned := ownedOf(triggered)
 
 	for index := range triggered {
@@ -123,7 +123,7 @@ func (c ChargingStation) eventOf(
 // instructions, the oldest ones that are over go.
 func (c ChargingStation) endedBy(index int, message Message) ChargingStation {
 	settled := settle(c.triggered)
-	over, open := settled.over(), settled.whole(settled.open())
+	over, open := settled.over(), settled.open()
 	ended, rest := open[index], withoutIndex(open, index)
 
 	events := slices.Concat(
@@ -431,9 +431,7 @@ func (c ChargingStation) open() ChargingStation {
 
 // openOf returns the instructions that are not over.
 func openOf(triggered []Instruction) []Instruction {
-	settled := settle(triggered)
-
-	return settled.whole(settled.open())
+	return settle(triggered).open()
 }
 
 // settled says which instructions are over.
@@ -521,7 +519,13 @@ func (s settled) over() []Instruction {
 	return over
 }
 
-// whole returns the instructions of [settled.open], or a changed copy of them,
+// open returns the instructions that are not over, without the events that
+// completed the other ones.
+func (s settled) open() []Instruction {
+	return s.whole(s.near())
+}
+
+// whole returns the instructions of [settled.near], or a changed copy of them,
 // with the events that the search left out.
 func (s settled) whole(open []Instruction) []Instruction {
 	whole := slices.Clone(open)
@@ -562,10 +566,10 @@ func byNumber(events, others []Event) []Event {
 	return append(all, others...)
 }
 
-// open returns the instructions that are not over, without the events that
+// near returns the instructions that are not over, without the events that
 // completed the other ones, and without those that the search left out: see
 // [settled.whole].
-func (s settled) open() []Instruction {
+func (s settled) near() []Instruction {
 	open := make([]Instruction, first, len(s.triggered))
 
 	for index, kept := range s.triggered {
