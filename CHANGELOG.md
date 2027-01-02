@@ -41,7 +41,9 @@ with the section names of Conventional Changelog. The project follows
   trigger of an EVSE until its transaction names another EVSE. Before, an
   event that came in between could not move to that trigger, so the event
   that the other trigger asked for got `SecurityError` (B02.FR.02). The
-  trigger takes every event since the Charging Station accepted it.
+  trigger takes every event since the Charging Station accepted it. The
+  earlier event goes when an event that a trigger asked for has its last
+  place, so that one can still come again (E13.FR.02).
   `chargingstation.Instruction` has the new field `Since` for that. A store
   must keep it. An instruction that an older version stored still loads: it
   takes only the events after the one that held it.

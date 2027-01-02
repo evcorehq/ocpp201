@@ -243,8 +243,9 @@ func withEVSE(triggered []Instruction, event Event) []Instruction {
 // answer to that one. So that instruction was free all the time, and each
 // event that came after the Charging Station accepted it, and that fits it,
 // can be its answer: the instruction gets those, also the ones that it lost
-// when it seemed to be over. The copy shares the events of the other
-// instructions.
+// when it seemed to be over. The event that left it goes when it has no
+// other place: see [withoutLost]. The copy shares the events of the
+// instructions that stay as they are.
 func released(triggered []Instruction, event Event) []Instruction {
 	leaves := func(kept Instruction) bool { return kept.left(event) != none }
 	if event.EvseId == nil || !slices.ContainsFunc(triggered, leaves) {
@@ -260,7 +261,59 @@ func released(triggered []Instruction, event Event) []Instruction {
 		}
 	}
 
-	return copied
+	return withoutLost(copied, event)
+}
+
+// withoutLost returns the instructions without the events of the transaction
+// that needed no instruction and that have no place left, after the event
+// named the EVSE of the transaction: see [released]. Such an event held a
+// place as long as it could be the answer to one of several instructions. An
+// event that needed an instruction took the last of those places in the
+// meantime. So the first one was no answer, and it goes.
+func withoutLost(triggered []Instruction, event Event) []Instruction {
+	lost := lostOf(triggered, event)
+	if len(lost) == none {
+		return triggered
+	}
+
+	kept := slices.Clone(triggered)
+	for index, instruction := range kept {
+		kept[index].Events = slices.DeleteFunc(
+			slices.Clone(instruction.Events),
+			func(other Event) bool { return lost[other.Number] },
+		)
+	}
+
+	return kept
+}
+
+// lostOf returns the numbers of the events that [withoutLost] leaves out.
+func lostOf(triggered []Instruction, event Event) map[int]bool {
+	isLoose := func(other Event) bool {
+		return other.Free && other.isOf(event.TransactionId)
+	}
+	// The places are those with the EVSE of the transaction.
+	owners := newOwners(withEVSE(triggered, event))
+	events := eventsOf(owners.triggered)
+	loose := slices.DeleteFunc(slices.Clone(events), func(other Event) bool {
+		return !isLoose(other)
+	})
+
+	// The other events had a place before, and they keep one. So they go
+	// first, and an event that needed no instruction gets what is left.
+	for _, other := range slices.DeleteFunc(events, isLoose) {
+		_ = owners.give(other)
+	}
+
+	lost := make(map[int]bool)
+
+	for _, other := range loose {
+		if !owners.give(other) {
+			lost[other.Number] = true
+		}
+	}
+
+	return lost
 }
 
 // left returns the number of the oldest event that leaves the instruction when

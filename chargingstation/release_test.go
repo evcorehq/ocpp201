@@ -303,3 +303,85 @@ func TestChargingStation_MaySend_freeAfterEventsWent(t *testing.T) {
 		t.Errorf("the second EVSE may not send: %+v", station.Triggered())
 	}
 }
+
+// An event that needed no instruction holds a place only as long as it can
+// be the answer. When its transaction names its EVSE, its only place left
+// can be one that an event took that did need an instruction. Then it was
+// no answer, and it goes. The other event keeps its place, so the Charging
+// Station can send it again (E13.FR.02), and no other event of that EVSE
+// gets a place (B02.FR.09).
+func TestChargingStation_Sent_freeEventGivesWay(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse = 1, 2
+		seqNo, nextSeqNo      = 1, 2
+		lastTx                = "T3"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	taken := numbered(olderTx, seqNo, two)
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one, two}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t,
+		boot(t, station, types.RegistrationStatusEnumTypePending),
+		[]*int32{one}),
+		[]chargingstation.Message{numbered(lastTx, seqNo, one), taken})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{two}),
+		[]chargingstation.Message{numbered(heldTx, nextSeqNo, two)})
+
+	if !station.MaySend(taken) {
+		t.Errorf("the event may not go again: %+v", station.Triggered())
+	}
+
+	if station.MaySend(numbered("T4", seqNo, two)) {
+		t.Errorf("a third event of the EVSE may go: %+v",
+			station.Triggered())
+	}
+}
+
+// The event that takes the place can be of the same transaction: it left
+// out the EVSE, and it needed an instruction. When the transaction names its
+// EVSE, that event is on it too. So the event that needed no instruction
+// goes, the other one can go again (E13.FR.02), and the trigger of the
+// other EVSE is free (B02.FR.02).
+func TestChargingStation_Sent_freeEventGivesWayToOwnTransaction(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse   = 1, 2
+		seqNo, nextSeqNo, third = 1, 2, 3
+		lastTx                  = "T3"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	taken := numbered(heldTx, nextSeqNo, nil)
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one, two}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t,
+		boot(t, station, types.RegistrationStatusEnumTypePending),
+		[]chargingstation.Message{taken})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{two}),
+		[]chargingstation.Message{numbered(heldTx, third, two)})
+
+	if !station.MaySend(taken) {
+		t.Errorf("the event may not go again: %+v", station.Triggered())
+	}
+
+	if station.MaySend(numbered(lastTx, seqNo, two)) {
+		t.Errorf("a third event of the EVSE may go: %+v",
+			station.Triggered())
+	}
+
+	if !station.MaySend(numbered(lastTx, seqNo, one)) {
+		t.Errorf("the first EVSE may not send: %+v", station.Triggered())
+	}
+}
