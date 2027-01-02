@@ -93,6 +93,12 @@ type Instruction struct {
 	// Accepted is true once the Charging Station answered that it will send the
 	// message.
 	Accepted bool `json:"accepted"`
+	// Since is the number of the first [Event] that can be the answer: the
+	// one that the next event of the Charging Station got when it accepted
+	// the instruction. [ChargingStation.Accept] sets it. It is 0 for an
+	// instruction that an older version stored. Then an instruction that
+	// gets free again takes only the events after the one that held it.
+	Since int `json:"since,omitempty"`
 	// Done holds the EVSEs whose message came, when the CALL asks for one
 	// message of every EVSE. A message that names no EVSE is not in it.
 	Done []int32 `json:"done,omitempty"`
@@ -190,7 +196,8 @@ func (c ChargingStation) Triggered() []Instruction {
 
 // Accept returns the Charging Station after it accepted the CALL with the
 // message ID, and whether that changed it. It may send the message of the
-// instruction from now on.
+// instruction from now on, so the instruction counts from the next event:
+// see [Instruction.Since].
 func (c ChargingStation) Accept(messageId string) (ChargingStation, bool) {
 	index := slices.IndexFunc(c.triggered, awaits(messageId))
 	if index == noIndex {
@@ -199,6 +206,7 @@ func (c ChargingStation) Accept(messageId string) (ChargingStation, bool) {
 
 	c.triggered = slices.Clone(c.triggered)
 	c.triggered[index].Accepted = true
+	c.triggered[index].Since = nextNumber(c.triggered)
 
 	return c, true
 }
@@ -237,7 +245,7 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // instruction does not tell the EVSE of its transaction: see [Event.Free].
 // When its transaction names another EVSE than the one of an instruction that
 // kept it, that instruction is free again, also for the events that came
-// after it.
+// since the Charging Station accepted it: see [Instruction.Since].
 //
 // The other instructions keep every event that they may have asked for, so
 // that none of them counts twice. The state of a pending Charging Station

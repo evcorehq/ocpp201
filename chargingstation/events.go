@@ -233,9 +233,11 @@ func withEVSE(triggered []Instruction, event Event) []Instruction {
 // transaction, for the earlier events of that transaction that needed no
 // instruction. Such an event held the place of an answer in each instruction
 // that kept it. It leaves an instruction for another EVSE: it was not the
-// answer to that one. So that instruction was free since then, and each event
-// that came later and fits it can be its answer: the instruction gets those.
-// The copy shares the events of the other instructions.
+// answer to that one. So that instruction was free all the time, and each
+// event that came after the Charging Station accepted it, and that fits it,
+// can be its answer: the instruction gets those, also the ones that it lost
+// when it seemed to be over. The copy shares the events of the other
+// instructions.
 func released(triggered []Instruction, event Event) []Instruction {
 	leaves := func(kept Instruction) bool { return kept.left(event) != none }
 	if event.EvseId == nil || !slices.ContainsFunc(triggered, leaves) {
@@ -271,22 +273,35 @@ func (i Instruction) left(event Event) int {
 	return none
 }
 
+// from returns the number of the oldest event that the instruction can take
+// when it gets free: see [released]. That is the first one since the
+// Charging Station accepted the instruction. An instruction that an older
+// version stored does not say since when, so it takes only the events after
+// the one that leaves it.
+func (i Instruction) from(event Event) int {
+	if i.Since != none {
+		return i.Since
+	}
+
+	return i.left(event) + one
+}
+
 // freed returns the events of the instruction after the event named another
 // EVSE for its transaction: see [released]. events holds every event of the
 // Charging Station, in the order of their numbers. An event keeps no
-// connector, so an instruction that names one gets no later event.
+// connector, so an instruction that names one gets no other event.
 func (i Instruction) freed(event Event, events []Event) []Event {
-	since := i.left(event)
+	from := i.from(event)
 
 	return slices.DeleteFunc(slices.Clone(events), func(other Event) bool {
 		if other.isOf(event.TransactionId) {
 			return other.Free || !i.holds(other)
 		}
 
-		fitsLater := i.ConnectorId == nil && other.Number > since &&
+		taken := i.ConnectorId == nil && other.Number >= from &&
 			fits(i.EvseId, other.EvseId)
 
-		return !fitsLater && !i.holds(other)
+		return !taken && !i.holds(other)
 	})
 }
 

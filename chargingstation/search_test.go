@@ -31,7 +31,7 @@ func twoEvents(evseId int32) []Instruction {
 			TransactionId: nil, SeqNo: nil,
 		},
 		MessageId: "1", Once: true, Accepted: true,
-		Done: nil, Events: events,
+		Done: nil, Events: events, Since: none,
 	}
 
 	return []Instruction{kept, kept}

@@ -30,6 +30,10 @@ const (
 	gotWant           = "%s: got %t, want %t"
 )
 
+// notAccepted is the Since of an instruction that the Charging Station has
+// not accepted yet, and of one that an older version stored.
+const notAccepted = 0
+
 //nolint:ireturn // Q is a type parameter, not an interface.
 func request[Q ocpp201j.RequestPayload](t *testing.T, text string) Q {
 	t.Helper()
@@ -89,7 +93,7 @@ func told(
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
-		Once: once, Accepted: false, Done: nil, Events: nil,
+		Once: once, Accepted: false, Done: nil, Events: nil, Since: notAccepted,
 	}
 }
 
@@ -311,7 +315,7 @@ func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: callId, Once: false, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 		Message: chargingstation.Message{
 			Action: ocpp201j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
@@ -342,12 +346,12 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
-		Once: true, Accepted: false, Done: nil, Events: nil,
+		Once: true, Accepted: false, Done: nil, Events: nil, Since: notAccepted,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
 		Once: false, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 	})
 
 	for name, test := range map[string]struct {
@@ -932,7 +936,7 @@ func TestChargingStation_Sent_keepsEventWhereItFits(t *testing.T) {
 		station = sendsAll(t, accepted(t, station, chargingstation.Instruction{
 			Message: event("", nil), MessageId: strconv.Itoa(poll),
 			Once: false, Accepted: false,
-			Done: nil, Events: nil,
+			Done: nil, Events: nil, Since: notAccepted,
 		}), []chargingstation.Message{sent})
 	}
 
@@ -1086,7 +1090,7 @@ func TestChargingStation_MaySend_repeatNamesOtherConnector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending,
 	), chargingstation.Instruction{
 		Message: asked, MessageId: "connector", Once: true, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 	}), []chargingstation.Message{sent})
 
 	other := sent
@@ -1226,7 +1230,7 @@ func asksForEvents(
 			Message:   event("", evseId),
 			MessageId: strconv.Itoa(index),
 			Once:      evseId != nil, Accepted: false,
-			Done: nil, Events: nil,
+			Done: nil, Events: nil, Since: notAccepted,
 		})
 	}
 

@@ -40,7 +40,11 @@ with the section names of Conventional Changelog. The project follows
   An event that a Charging Station sent before the status Pending holds the
   trigger of an EVSE until its transaction names another EVSE. Before, an
   event that came in between could not move to that trigger, so the event
-  that the other trigger asked for got `SecurityError` (B02.FR.02).
+  that the other trigger asked for got `SecurityError` (B02.FR.02). The
+  trigger takes every event since the Charging Station accepted it.
+  `chargingstation.Instruction` has the new field `Since` for that. A store
+  must keep it. An instruction that an older version stored still loads: it
+  takes only the events after the one that held it.
   ([#104](https://github.com/evcorehq/ocpp201/issues/104))
 - The instructions of a pending Charging Station keep every event that they
   may have asked for. The limit of 256 events, which no release has, forgot

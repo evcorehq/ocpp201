@@ -44,6 +44,12 @@ func TestChargingStation_Sent_eventBetweenLeavesOtherEVSE(t *testing.T) {
 	}
 }
 
+// The transactions of [newerTrigger].
+const (
+	olderTx = "T1"
+	heldTx  = "T2"
+)
+
 // onConnector returns the message with the connector.
 func onConnector(
 	message chargingstation.Message, connectorId int32,
@@ -75,7 +81,8 @@ func TestChargingStation_Sent_eventLeavesConnector(t *testing.T) {
 		types.RegistrationStatusEnumTypeAccepted,
 	), chargingstation.Instruction{
 		Message: onConnector(event("", one), asked), MessageId: "connector",
-		Once: true, Accepted: false, Done: nil, Events: nil,
+		Once: true, Accepted: false, Since: notAccepted,
+		Done: nil, Events: nil,
 	})
 	station = sendsAll(t, station,
 		[]chargingstation.Message{numbered(sameTx, seqNo, nil)})
@@ -99,17 +106,16 @@ func TestChargingStation_Sent_eventLeavesConnector(t *testing.T) {
 	}
 }
 
-// A trigger that gets free takes only the events that came after the event
-// that held it. An event that came before that one, and before the trigger,
-// was not its answer. So it keeps its place in an older trigger, which stays
-// over (B02.FR.09).
-func TestChargingStation_Sent_eventLeavesNewerTrigger(t *testing.T) {
-	t.Parallel()
+// newerTrigger returns a pending Charging Station with three triggers. It
+// sent an event for the one for every EVSE. Then it accepted the one for the
+// first EVSE and sent an event that needed no instruction, and that names no
+// EVSE. The last one is for the second EVSE.
+func newerTrigger(t *testing.T) chargingstation.ChargingStation {
+	t.Helper()
 
 	const (
-		firstEvse, secondEvse, thirdEvse = 1, 2, 3
-		seqNo, nextSeqNo                 = 1, 2
-		olderTx, sameTx, lastTx          = "T1", "T2", "T3"
+		firstEvse, secondEvse = 1, 2
+		seqNo                 = 1
 	)
 
 	one, two := new(int32(firstEvse)), new(int32(secondEvse))
@@ -120,18 +126,110 @@ func TestChargingStation_Sent_eventLeavesNewerTrigger(t *testing.T) {
 	), []*int32{nil}),
 		[]chargingstation.Message{numbered(olderTx, seqNo, nil)})
 	station = sendsAll(t, asksForEvents(t, station, []*int32{one}),
-		[]chargingstation.Message{numbered(sameTx, seqNo, nil)})
-	station = asksForEvents(t,
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+
+	return asksForEvents(t,
 		boot(t, station, types.RegistrationStatusEnumTypePending),
 		[]*int32{two})
-	station = sendsAll(t, station,
-		[]chargingstation.Message{numbered(sameTx, nextSeqNo, two)})
+}
+
+// keepsOlderEvent checks that the older event of [newerTrigger] keeps its
+// place when the other transaction names the second EVSE: the trigger for
+// every EVSE stays over for the third EVSE (B02.FR.09), and the trigger for
+// the first EVSE is free (B02.FR.02).
+func keepsOlderEvent(t *testing.T, station chargingstation.ChargingStation) {
+	t.Helper()
+
+	const (
+		firstEvse, secondEvse, thirdEvse = 1, 2, 3
+		seqNo, nextSeqNo                 = 1, 2
+		lastTx                           = "T3"
+	)
+
+	station = sendsAll(t, station, []chargingstation.Message{
+		numbered(heldTx, nextSeqNo, new(int32(secondEvse))),
+	})
 
 	if station.MaySend(numbered(lastTx, seqNo, new(int32(thirdEvse)))) {
 		t.Errorf("the third EVSE may send: %+v", station.Triggered())
 	}
 
-	if !station.MaySend(numbered(lastTx, seqNo, one)) {
+	if !station.MaySend(numbered(lastTx, seqNo, new(int32(firstEvse)))) {
 		t.Errorf("the first EVSE may not send: %+v", station.Triggered())
+	}
+}
+
+// A trigger that gets free takes only the events that came after the
+// Charging Station accepted it. An event that came before was not its
+// answer. So that event keeps its place in an older trigger, which stays
+// over (B02.FR.09).
+func TestChargingStation_Sent_eventLeavesNewerTrigger(t *testing.T) {
+	t.Parallel()
+
+	keepsOlderEvent(t, newerTrigger(t))
+}
+
+// An instruction that an older version stored does not say since when it
+// counts. Then a trigger that gets free takes only the events that came
+// after the event that held it, so an older event keeps its place too
+// (B02.FR.09).
+func TestChargingStation_Sent_eventLeavesStoredTrigger(t *testing.T) {
+	t.Parallel()
+
+	stored := boot(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), types.RegistrationStatusEnumTypePending)
+
+	for _, kept := range newerTrigger(t).Triggered() {
+		kept.Since = notAccepted
+		stored = stored.Trigger(kept)
+	}
+
+	keepsOlderEvent(t, stored)
+}
+
+// A trigger that gets free takes every event that came after the Charging
+// Station accepted it, also one that it lost when it seemed to be over. So
+// another event that a trigger asked for in between does not change the
+// answer (B02.FR.02).
+func TestChargingStation_MaySend_freeAgainAfterOtherEvent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, thirdEvse, fourthEvse = 1, 2, 3, 4
+		seqNo, nextSeqNo                             = 1, 2
+		firstTx, secondTx, thirdTx, fourthTx         = "T1", "T2", "T3", "T4"
+	)
+
+	two, three := new(int32(secondEvse)), new(int32(thirdEvse))
+	four := new(int32(fourthEvse))
+
+	station := boot(t, chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted)
+	for _, sent := range []struct {
+		evseId        int32
+		transactionId string
+	}{{firstEvse, firstTx}, {secondEvse, thirdTx}, {thirdEvse, secondTx}} {
+		station = sendsAll(t,
+			asksForEvents(t, station, []*int32{new(sent.evseId)}),
+			[]chargingstation.Message{numbered(sent.transactionId, seqNo, nil)})
+	}
+
+	station = sendsAll(t,
+		boot(t, station, types.RegistrationStatusEnumTypePending),
+		[]chargingstation.Message{numbered(firstTx, nextSeqNo, three)})
+	last := numbered(secondTx, nextSeqNo, two)
+
+	if !station.MaySend(last) {
+		t.Errorf("the second EVSE may not send: %+v", station.Triggered())
+	}
+
+	station = sendsAll(t, asksForEvents(t, station, []*int32{four}),
+		[]chargingstation.Message{numbered(fourthTx, seqNo, four)})
+
+	if !station.MaySend(last) {
+		t.Errorf("the second EVSE may not send after another event: %+v",
+			station.Triggered())
 	}
 }
