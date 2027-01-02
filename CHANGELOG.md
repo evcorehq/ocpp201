@@ -24,6 +24,10 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A pending Charging Station can send every TransactionEventRequest that two
+  triggers asked for (B02.FR.02). Before, an event without its EVSE could count
+  for the trigger of another EVSE, and a later event got `SecurityError`.
+  ([#89](https://github.com/evcorehq/ocpp201/issues/89))
 - `Dispatcher.Sending` refuses an `ocppCsmsUrl` with a user or a password, such
   as `wss://user:password@csms.example.com`. A WebSocket URL has no place for
   them (RFC 6455, section 3).
