@@ -25,6 +25,15 @@ var languageTag = regexp.MustCompile(`(?i)^(` +
 	`|i-(ami|bnn|hak|lux|mingo|navajo|pwn|tao|tay|tsu))$`,
 )
 
+// authority is the part of a URL with the host: a user may come before it,
+// and a port after it (RFC 3986, section 3.2). The rest of the URL can have
+// characters that are not escaped, and the Charging Station reads it.
+const authority = `://([^/?#]*@)?[^/?#@:][^/?#@]*([/?#]|$)`
+
+// webSocketURL is the begin of an OCPP-J endpoint URL, which "can be any URL
+// with a "ws" or "wss" scheme" (Part 4, section 3.1.1).
+var webSocketURL = regexp.MustCompile(`^[Ww][Ss]{1,2}` + authority)
+
 // hasForm reports whether text has the form. The forms take both cases, and
 // then Go also takes two letters outside ASCII for an s and a k. So it refuses
 // every character outside ASCII first.

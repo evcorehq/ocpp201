@@ -52,8 +52,8 @@
 //     2.10).
 //   - SetDisplayMessage: O01.FR.17 and O02.FR.12. The language is a tag of RFC
 //     5646, such as "en-US". A message with format URI has a URI as content.
-//   - SetNetworkProfile: an ocppCsmsUrl that is a URL with a host and the scheme
-//     ws or wss (Part 4, section 3.1.1).
+//   - SetNetworkProfile: an ocppCsmsUrl that is a URL with a host and the
+//     scheme ws or wss (Part 4, section 3.1.1).
 //   - SetVariables: B05.FR.13.
 //   - TriggerMessage: F06.FR.13.
 //   - UnpublishFirmware: an MD5 checksum of 32 hexadecimal digits.
