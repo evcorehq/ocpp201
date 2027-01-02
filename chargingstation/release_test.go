@@ -468,10 +468,11 @@ func TestChargingStation_Sent_endingEventFreesForEventBetween(t *testing.T) {
 }
 
 // An instruction for every EVSE that the Charging Station ended stays over
-// when another trigger gets free. The trigger that gets free takes the event
-// that ended the instruction, so that event has two places. The ended
-// instruction still asks for no new event: an EVSE that no open trigger
-// names gets SecurityError (B02.FR.09).
+// when another trigger gets free. The trigger that gets free does not take
+// the event that ended the instruction: that event stays with what is left
+// of the instruction, which only matches its repeat. So the ended
+// instruction asks for no new event: an EVSE that no open trigger names
+// gets SecurityError (B02.FR.09).
 func TestChargingStation_Sent_endedInstructionStaysOver(t *testing.T) {
 	t.Parallel()
 
