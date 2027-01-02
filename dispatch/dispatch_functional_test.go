@@ -174,7 +174,7 @@ func accepting() csms {
 		ocpp201j.ActionGet15118EVCertificate: acceptedWith +
 			`"exiResponse":"gAA="}`,
 		ocpp201j.ActionGetCertificateStatus: acceptedWith +
-			`"ocspResult":"MAMKAQY="}`,
+			`"ocspResult":"MA8KAQCgCjAIBgMqAwQEAQA="}`,
 		ocpp201j.ActionNotifyEVChargingNeeds:    statusAccepted,
 		ocpp201j.ActionNotifyEVChargingSchedule: statusAccepted,
 	}

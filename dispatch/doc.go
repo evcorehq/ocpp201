@@ -79,7 +79,8 @@
 //     personal message obey the rules of SendLocalList.
 //   - Get15118EVCertificate: the exiResponse is base64 encoded.
 //   - GetCertificateStatus: the ocspResult is an OCSPResponse (M06.FR.08 and
-//     M06.FR.09). The Dispatcher does not verify its content.
+//     M06.FR.09). Status Accepted needs one with a certificate status
+//     (M06.FR.04). The Dispatcher does not verify its content.
 //   - TransactionEvent: a request with an idToken needs an idTokenInfo
 //     (E01.FR.12), with status Accepted for type NoAuthorization (C02.FR.02).
 //     Its texts obey the rules of Authorize.
