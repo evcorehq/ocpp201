@@ -23,6 +23,7 @@ import (
 
 	"github.com/evcorehq/ocpp201/chargingstation"
 	"github.com/evcorehq/ocpp201/events"
+	"github.com/evcorehq/ocpp201/transaction"
 	"github.com/evcorehq/ocpp201j"
 	"github.com/evcorehq/ocpp201messages/transactionevent"
 	types "github.com/evcorehq/ocpp201types"
@@ -55,6 +56,14 @@ type Store interface {
 		event transactionevent.Request,
 		saved ...events.Record,
 	) error
+	// Transaction returns the transaction transactionId of the Charging
+	// Station, with its events, or an error that wraps ErrNotFound. The case
+	// of a transactionId does not count (Part 2, 2.1.4).
+	Transaction(
+		ctx context.Context,
+		station ocpp201j.ChargingStationIdentity,
+		transactionId types.IdentifierString36,
+	) (transaction.Transaction, error)
 	// SaveReport adds the reports to the device model of the Charging
 	// Station, as devicemodel.Model.Report does, and saves the events.
 	SaveReport(

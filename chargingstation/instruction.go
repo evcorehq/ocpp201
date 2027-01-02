@@ -253,7 +253,7 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 // that none of them counts twice. The state of a pending Charging Station
 // grows with the events that it sends for its instructions.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
-	if c.isRepeated(message) {
+	if c.Repeats(message) {
 		return c, false
 	}
 
@@ -364,7 +364,7 @@ func awaits(messageId string) func(Instruction) bool {
 // instructed reports whether the Charging Station accepted an instruction to
 // send the message.
 func (c ChargingStation) instructed(message Message) bool {
-	if c.isRepeated(message) {
+	if c.Repeats(message) {
 		return true
 	}
 

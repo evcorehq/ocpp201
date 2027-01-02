@@ -18,10 +18,13 @@ CALLERROR SecurityError for the messages that it may not send yet (B01.FR.10,
 B02.FR.09, B03.FR.07). Such a message leaves no event. [Dispatcher.Sending]
 notes the messages that the CSMS asks for, and [Dispatcher.Answered] that the
 station accepted to send them. The station may then send them in status Pending,
-and no more often than the CSMS asked for. [Dispatcher.Discard] ends the note of
-a CALL that never went out. Sending refuses the CALLs that the CSMS may not send
-before it accepted the station (B02.FR.05, B03.FR.03), and the CALLs that break
-a rule of the next section.
+and no more often than the CSMS asked for. A TransactionEventRequest names its
+EVSE only once (E01.FR.16). For an event without it, the Dispatcher reads the
+transaction from the [store.Store], and checks the event with the EVSE that an
+earlier event named. [Dispatcher.Discard] ends the note of a CALL that never
+went out. Sending refuses the CALLs that the CSMS may not send before it
+accepted the station (B02.FR.05, B03.FR.03), and the CALLs that break a rule of
+the next section.
 
 [CheckAnswer] finds an answer of the station that belongs to other variables or
 monitors than the request of the CSMS.
@@ -163,3 +166,4 @@ then run `make readmes`._
 [Dispatcher.HandleCall]: https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#Dispatcher.HandleCall
 [Dispatcher.Sending]: https://pkg.go.dev/github.com/evcorehq/ocpp201/dispatch#Dispatcher.Sending
 [events.CallRefused]: https://pkg.go.dev/github.com/evcorehq/ocpp201/events#CallRefused
+[store.Store]: https://pkg.go.dev/github.com/evcorehq/ocpp201/store#Store

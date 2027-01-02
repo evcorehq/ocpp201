@@ -10,6 +10,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### ⚠ BREAKING CHANGES
 
+- `store.Store` has the new method `Transaction`, which returns a transaction
+  with its events. `memstore.Store` has it already. The Dispatcher reads the
+  transaction of a TransactionEventRequest without an EVSE, when the Charging
+  Station is pending.
+  ([#103](https://github.com/evcorehq/ocpp201/issues/103))
 - `chargingstation.Instruction` has the new field `Events`, a slice of
   `chargingstation.Event`, and `chargingstation.Message` has `TransactionId`. A
   store must keep them. An instruction that an older version stored still loads.
@@ -26,6 +31,15 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- A pending Charging Station cannot answer a trigger for one EVSE with an
+  event of a transaction that the CSMS knows on another EVSE (B02.FR.09).
+  Before, an event that left out its EVSE (E01.FR.16) counted for the trigger
+  of any EVSE, also when an earlier event of the transaction had named its
+  EVSE before the status Pending. The transaction that the CSMS did ask then
+  got `SecurityError`. A repeat of an event stays as the Charging Station
+  sent it (E13.FR.02). The new method
+  `chargingstation.ChargingStation.Repeats` says whether a message is one.
+  ([#103](https://github.com/evcorehq/ocpp201/issues/103))
 - `chargingstation.ChargingStation.MaySend` holds a transaction to one EVSE.
   Before, a pending Charging Station with triggers for EVSE 1 and 2 could send
   two events of one transaction, when those left out the EVSE (E01.FR.16). The
