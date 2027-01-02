@@ -47,7 +47,23 @@ func networkRules() []rule[setnetworkprofile.Request] {
 		},
 		"connectionData.ocppCsmsUrl: must begin with ws:// or wss:// and a " +
 			"host (Datatypes, section 2.35; Part 4, section 3.1.1)",
+	}, {
+		hasUnknownNetwork,
+		"connectionData.apn.preferredNetwork: must be a mobile country code " +
+			"and a mobile network code, such as 20404 (Datatypes, section " +
+			"2.3)",
 	}}
+}
+
+// hasUnknownNetwork reports whether the request names a preferred cellular
+// network in a form that is no mobile country code and mobile network code.
+func hasUnknownNetwork(request setnetworkprofile.Request) bool {
+	apn := request.ConnectionData().Apn()
+	if apn == nil || apn.PreferredNetwork() == nil {
+		return false
+	}
+
+	return !networkCode.MatchString(apn.PreferredNetwork().Value())
 }
 
 // schemeCharacters are the characters of a URI scheme (RFC 3986, section 3.1),
