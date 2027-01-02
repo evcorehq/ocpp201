@@ -247,7 +247,8 @@ func withEVSE(triggered []Instruction, event Event) []Instruction {
 // answer to that one. So that instruction was free all the time, and each
 // event that came after the Charging Station accepted it, and that fits it,
 // can be its answer: the instruction gets those, also the ones that it lost
-// when it seemed to be over. The event that left it goes when it has no
+// when it seemed to be over. It gets no event that ended an instruction for
+// every EVSE: see [notEnding]. The event that left it goes when it has no
 // other place: see [withoutLost]. The copy shares the events of the
 // instructions that stay as they are.
 func released(triggered []Instruction, event Event) []Instruction {
@@ -256,7 +257,7 @@ func released(triggered []Instruction, event Event) []Instruction {
 		return triggered
 	}
 
-	events := eventsOf(triggered)
+	events := notEnding(triggered)
 	copied := slices.Clone(triggered)
 
 	for index, kept := range copied {
@@ -266,6 +267,34 @@ func released(triggered []Instruction, event Event) []Instruction {
 	}
 
 	return withoutLost(copied, event)
+}
+
+// notEnding returns the events that the instructions keep, in the order of
+// their numbers, without those that ended an instruction for every EVSE. Such
+// an instruction is over because the Charging Station ended it, and it stays
+// for the repeat of its event: see [ChargingStation.endedBy]. With a second
+// place for that event, it would ask for a new event of any EVSE (B02.FR.09).
+func notEnding(triggered []Instruction) []Event {
+	ending := make(map[int]bool)
+
+	for index, event := range keptIn(triggered) {
+		if triggered[index].isEnded() {
+			ending[event.Number] = true
+		}
+	}
+
+	return slices.DeleteFunc(eventsOf(triggered), func(event Event) bool {
+		return ending[event.Number]
+	})
+}
+
+// isEnded reports whether an instruction that keeps an event is what stays
+// of an instruction for every EVSE that an event ended: see
+// [ChargingStation.endedBy]. It is for one TransactionEventRequest of any
+// EVSE. No CALL asks for that: a TriggerMessageRequest without an evse is
+// for every EVSE (F06.FR.11).
+func (i Instruction) isEnded() bool {
+	return i.Once && i.EvseId == nil
 }
 
 // withoutLost returns the instructions without the events of the transaction
@@ -352,8 +381,8 @@ func (i Instruction) from(event Event) int {
 
 // freed returns the events of the instruction after the event named another
 // EVSE for its transaction: see [released]. events holds every event of the
-// Charging Station, in the order of their numbers. An event keeps no
-// connector, so an instruction that names one gets no other event.
+// Charging Station that it can get, in the order of their numbers. An event
+// keeps no connector, so an instruction that names one gets no other event.
 func (i Instruction) freed(event Event, events []Event) []Event {
 	from := i.from(event)
 

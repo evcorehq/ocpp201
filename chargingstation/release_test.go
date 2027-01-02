@@ -52,6 +52,7 @@ const (
 	firstMayNot  = "the first EVSE may not send: %+v"
 	secondMayNot = "the second EVSE may not send: %+v"
 	notAgain     = "the event may not go again: %+v"
+	thirdMay     = "the third EVSE may send: %+v"
 )
 
 // onConnector returns the message with the connector.
@@ -155,7 +156,7 @@ func keepsOlderEvent(t *testing.T, station chargingstation.ChargingStation) {
 	})
 
 	if station.MaySend(numbered(lastTx, seqNo, new(int32(thirdEvse)))) {
-		t.Errorf("the third EVSE may send: %+v", station.Triggered())
+		t.Errorf(thirdMay, station.Triggered())
 	}
 
 	if !station.MaySend(numbered(lastTx, seqNo, new(int32(firstEvse)))) {
@@ -463,5 +464,82 @@ func TestChargingStation_Sent_endingEventFreesForEventBetween(t *testing.T) {
 
 	if station.MaySend(numbered("T4", seqNo, one)) {
 		t.Errorf("a third event may go: %+v", station.Triggered())
+	}
+}
+
+// An instruction for every EVSE that the Charging Station ended stays over
+// when another trigger gets free. The trigger that gets free takes the event
+// that ended the instruction, so that event has two places. The ended
+// instruction still asks for no new event: an EVSE that no open trigger
+// names gets SecurityError (B02.FR.09).
+func TestChargingStation_Sent_endedInstructionStaysOver(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, thirdEvse = 1, 2, 3
+		seqNo, nextSeqNo                 = 1, 2
+		between, lastTx                  = "T3", "T4"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{nil}),
+		[]chargingstation.Message{numbered(between, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{nil}),
+		[]chargingstation.Message{numbered(heldTx, nextSeqNo, two)})
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if station.MaySend(numbered(lastTx, seqNo, new(int32(thirdEvse)))) {
+		t.Errorf(thirdMay, station.Triggered())
+	}
+
+	if !station.MaySend(numbered(lastTx, seqNo, one)) {
+		t.Errorf(firstMayNot, station.Triggered())
+	}
+
+	if !station.MaySend(numbered(between, seqNo, nil)) {
+		t.Errorf(notAgain, station.Triggered())
+	}
+}
+
+// The same holds when the trigger gets free while the status is Pending: the
+// event that names the EVSE of the transaction then answers a trigger for
+// that EVSE (B02.FR.09).
+func TestChargingStation_Sent_endedInstructionStaysOverWhilePending(
+	t *testing.T,
+) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, thirdEvse = 1, 2, 3
+		seqNo, nextSeqNo                 = 1, 2
+		between, lastTx                  = "T3", "T4"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{nil}),
+		[]chargingstation.Message{numbered(between, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t,
+		boot(t, station, types.RegistrationStatusEnumTypePending),
+		[]*int32{two},
+	), []chargingstation.Message{numbered(heldTx, nextSeqNo, two)})
+
+	if station.MaySend(numbered(lastTx, seqNo, new(int32(thirdEvse)))) {
+		t.Errorf(thirdMay, station.Triggered())
+	}
+
+	if !station.MaySend(numbered(lastTx, seqNo, one)) {
+		t.Errorf(firstMayNot, station.Triggered())
 	}
 }
