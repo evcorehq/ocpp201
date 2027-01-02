@@ -22,13 +22,21 @@ const (
 	isOK      = "accept CS001 change-1"
 	isRefused = "discard CS001 change-1"
 
-	dataOpen     = `{"setVariableData":[`
-	resultOpen   = `{"setVariableResult":[`
-	listClose    = `]}`
-	empty        = `{}`
-	commCtrlr    = "OCPPCommCtrlr"
-	interval     = "HeartbeatInterval"
-	passwordName = "BasicAuthPassword"
+	dataOpen      = `{"setVariableData":[`
+	resultOpen    = `{"setVariableResult":[`
+	listClose     = `]}`
+	next          = ","
+	accepted      = "Accepted"
+	empty         = `{}`
+	commCtrlr     = "OCPPCommCtrlr"
+	securityCtrlr = "SecurityCtrlr"
+	didWant       = "did %q, %v; want %q"
+	interval      = "HeartbeatInterval"
+	passwordName  = "BasicAuthPassword"
+
+	ofInstance = "instance"
+	ofEVSE     = "evse"
+	ofVariable = "variable"
 
 	profileTLS     = 2
 	profileUnknown = 4
@@ -125,10 +133,40 @@ func variable(component, name, rest string) string {
 	)
 }
 
+// other returns a BasicAuthPassword that is not the password of the station:
+// where names another Component or Variable of that name.
+func other(where, rest string) string {
+	component := `{"name":"SecurityCtrlr"}`
+	name := `{"name":"BasicAuthPassword"}`
+
+	switch where {
+	case ofInstance:
+		component = `{"name":"SecurityCtrlr","instance":"x"}`
+	case ofEVSE:
+		component = `{"name":"SecurityCtrlr","evse":{"id":1}}`
+	default:
+		name = `{"name":"BasicAuthPassword","instance":"x"}`
+	}
+
+	return fmt.Sprintf(
+		`{"component":%s,"variable":%s,%s}`, component, name, rest,
+	)
+}
+
+// value returns the field attributeValue of a SetVariableData.
+func value(text string) string {
+	return fmt.Sprintf(`"attributeValue":%q`, text)
+}
+
+// status returns the field attributeStatus of a SetVariableResult.
+func status(text string) string {
+	return fmt.Sprintf(`"attributeStatus":%q`, text)
+}
+
 func setPassword(value string) string {
 	return dataOpen +
 		variable(commCtrlr, interval,
-			`"attributeValue":"60"`) + "," +
+			`"attributeValue":"60"`) + next +
 		variable("securityctrlr", "BASICAUTHPASSWORD",
 			fmt.Sprintf(`"attributeValue":%q`, value)) + listClose
 }
@@ -157,7 +195,7 @@ func TestSending(t *testing.T) {
 		"target of the password": {
 			setVariables,
 			dataOpen + variable(
-				"SecurityCtrlr", passwordName,
+				securityCtrlr, passwordName,
 				`"attributeType":"Target","attributeValue":"x"`,
 			) + listClose,
 			nil,
@@ -189,9 +227,40 @@ func TestSending(t *testing.T) {
 				newCall(t, test.action, test.payload),
 			)
 			if err != nil || !slices.Equal(log.lines, test.want) {
-				t.Errorf("did %q, %v; want %q", log.lines, err, test.want)
+				t.Errorf(didWant, log.lines, err, test.want)
 			}
 		})
+	}
+}
+
+// Only SecurityCtrlr.BasicAuthPassword without an instance is the password. A
+// Variable of that name elsewhere changes no credentials, whatever the station
+// answers.
+func TestSending_otherVariable(t *testing.T) {
+	t.Parallel()
+
+	for _, where := range []string{ofInstance, ofEVSE, ofVariable} {
+		var log journal
+
+		err := credentials.Sending(&log)(
+			t.Context(), identity(t), newCall(t, setVariables,
+				dataOpen+other(where, value(password))+listClose),
+		)
+		if err != nil || log.lines != nil {
+			t.Errorf("%s: Sending did %q, %v", where, log.lines, err)
+		}
+
+		result := resultOpen + other(where, status(accepted)) + listClose
+		answer := must(ocpp201j.NewCallResult(
+			must(ocpp201j.NewMessageId(messageID))(t), json.RawMessage(result),
+		))(t)
+
+		err = credentials.Answered(&log)(
+			t.Context(), identity(t), setVariables, messageID, answer,
+		)
+		if err != nil || log.lines != nil {
+			t.Errorf("%s: Answered did %q, %v", where, log.lines, err)
+		}
 	}
 }
 
@@ -202,9 +271,12 @@ func TestSending_hashesThePassword(t *testing.T) {
 
 	var log journal
 
+	// A Variable of the same name in another Component is not the password.
+	payload := dataOpen + other(ofInstance, value("FEEDFEEDFEEDFEED")) + next +
+		variable(securityCtrlr, passwordName, value(password)) + listClose
+
 	err := credentials.Sending(&log)(
-		t.Context(), identity(t),
-		newCall(t, setVariables, setPassword(password)),
+		t.Context(), identity(t), newCall(t, setVariables, payload),
 	)
 	if err != nil {
 		t.Fatalf("Sending: %v", err)
@@ -232,6 +304,16 @@ func TestSending_refuses(t *testing.T) {
 		"short password": {setVariables, setPassword("short"), true},
 		"unknown profile": {
 			setNetworkProfile, networkProfile(profileUnknown), true,
+		},
+		"password twice": {
+			setVariables,
+			dataOpen +
+				variable(securityCtrlr, passwordName, value(password)) +
+				next + variable(
+				"securityctrlr", passwordName,
+				`"attributeType":"Actual",`+value(password),
+			) + listClose,
+			true,
 		},
 		"no variables": {setVariables, empty, false},
 		"no profile":   {setNetworkProfile, empty, false},
@@ -277,8 +359,8 @@ func TestSending_storeFails(t *testing.T) {
 func passwordResult(status string) string {
 	return resultOpen +
 		variable(commCtrlr, interval,
-			`"attributeStatus":"Rejected"`) + "," +
-		variable("SecurityCtrlr", passwordName,
+			`"attributeStatus":"Rejected"`) + next +
+		variable(securityCtrlr, passwordName,
 			fmt.Sprintf(`"attributeStatus":%q`, status)) + listClose
 }
 
@@ -293,7 +375,7 @@ func TestAnswered(t *testing.T) {
 		want    []string
 	}{
 		"password accepted": {
-			setVariables, passwordResult("Accepted"), []string{isOK},
+			setVariables, passwordResult(accepted), []string{isOK},
 		},
 		"password rejected": {
 			setVariables, passwordResult("Rejected"), []string{isRefused},
@@ -337,9 +419,32 @@ func TestAnswered(t *testing.T) {
 				t.Context(), identity(t), test.action, messageID, answer,
 			)
 			if err != nil || !slices.Equal(log.lines, test.want) {
-				t.Errorf("did %q, %v; want %q", log.lines, err, test.want)
+				t.Errorf(didWant, log.lines, err, test.want)
 			}
 		})
+	}
+}
+
+// A01.FR.03: the status of the password counts, not the one of another
+// Variable of the same name that comes before it.
+func TestAnswered_afterAnotherVariable(t *testing.T) {
+	t.Parallel()
+
+	var log journal
+
+	answer := must(ocpp201j.NewCallResult(
+		must(ocpp201j.NewMessageId(messageID))(t),
+		json.RawMessage(resultOpen+
+			other(ofInstance, status("UnknownComponent"))+next+
+			variable(securityCtrlr, passwordName, status(accepted))+
+			listClose),
+	))(t)
+
+	err := credentials.Answered(&log)(
+		t.Context(), identity(t), setVariables, messageID, answer,
+	)
+	if err != nil || !slices.Equal(log.lines, []string{isOK}) {
+		t.Errorf(didWant, log.lines, err, isOK)
 	}
 }
 
