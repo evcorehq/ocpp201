@@ -38,6 +38,9 @@ type Message struct {
 	// TransactionId is the transactionId of a TransactionEventRequest. It is
 	// nil when the message has none.
 	TransactionId *string `json:"transactionId,omitempty"`
+	// SeqNo is the seqNo of a TransactionEventRequest. It is nil when the
+	// message has none.
+	SeqNo *int32 `json:"seqNo,omitempty"`
 }
 
 // certificateType is the purpose of a certificate.
@@ -93,6 +96,7 @@ func (i Instruction) clone() Instruction {
 	i.EvseId = cloned(i.EvseId)
 	i.ConnectorId = cloned(i.ConnectorId)
 	i.TransactionId = cloned(i.TransactionId)
+	i.SeqNo = cloned(i.SeqNo)
 	i.Done = slices.Clone(i.Done)
 	i.Events = slices.Clone(i.Events)
 
@@ -114,6 +118,10 @@ func (c ChargingStation) Trigger(instruction Instruction) ChargingStation {
 	kept := slices.DeleteFunc(
 		slices.Clone(c.triggered), awaits(instruction.MessageId),
 	)
+	if len(kept) >= maxInstructions {
+		kept = openOf(kept)
+	}
+
 	if len(kept) >= maxInstructions {
 		// What the station accepted goes last.
 		oldest := max(slices.IndexFunc(kept, isUnanswered), first)
@@ -141,7 +149,8 @@ func isUnanswered(kept Instruction) bool {
 }
 
 // Triggered returns the instructions that the Charging Station has not
-// completed, in the order of [ChargingStation.Trigger].
+// completed, in the order of [ChargingStation.Trigger]. One that its last
+// TransactionEventRequest completed is there too: see [ChargingStation.Sent].
 func (c ChargingStation) Triggered() []Instruction {
 	triggered := slices.Clone(c.triggered)
 	for index, instruction := range triggered {
@@ -186,8 +195,14 @@ func (c ChargingStation) Refuse(messageId string) (ChargingStation, bool) {
 //
 // A TransactionEventRequest names its EVSE only once (E01.FR.16). One that
 // names none can count for the instruction of any EVSE: see
-// [Instruction.Events].
+// [Instruction.Events]. The Charging Station sends the request again when it
+// gets no answer (E13.FR.02). A repeat of the last one has the same seqNo. It
+// changes nothing, and [ChargingStation.MaySend] allows it.
 func (c ChargingStation) Sent(message Message) (ChargingStation, bool) {
+	if c.isRepeated(message) {
+		return c, false
+	}
+
 	if message.TransactionId != nil && !c.endsEveryEVSE(message) {
 		return c.sentEvent(message)
 	}
@@ -288,7 +303,7 @@ func (c ChargingStation) instructed(message Message) bool {
 	if message.TransactionId != nil {
 		_, asked := c.sentEvent(message)
 
-		return asked
+		return asked || c.isRepeated(message)
 	}
 
 	return slices.ContainsFunc(c.triggered, func(kept Instruction) bool {

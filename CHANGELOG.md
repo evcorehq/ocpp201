@@ -26,6 +26,13 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `chargingstation.ChargingStation.MaySend` allows a repeat of the last
+  TransactionEventRequest that a trigger asked for. A pending Charging Station
+  sends it again when the answer got lost (E13.FR.02). Before, the repeat got
+  `SecurityError`, which B02.FR.09 has only for a message that the CSMS did not
+  ask for. `chargingstation.Message` and `chargingstation.Event` have the new
+  field `SeqNo`.
+  ([#93](https://github.com/evcorehq/ocpp201/issues/93))
 - `chargingstation.ChargingStation.MaySend` refuses an event of an EVSE that no
   trigger named (B02.FR.09). Before, a pending Charging Station with triggers
   for EVSE 1 and 2 could send an event of EVSE 3, after an event without its
