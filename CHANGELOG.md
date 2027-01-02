@@ -24,6 +24,11 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- The CSMS reads an integer such as `1.0` or `1e0` in the message of a pending
+  station, and in the answer to a request for variables or monitors. Before, it
+  answered SecurityError to a message that it had asked for (B02.FR.02), and
+  `dispatch.CheckAnswer` returned `ErrWrongAnswer`.
+  ([#72](https://github.com/evcorehq/ocpp201/issues/72))
 - `Dispatcher.Sending` refuses a checksum that is not 32 hexadecimal digits in
   PublishFirmwareRequest and UnpublishFirmwareRequest (Messages, sections
   1.41.1 and 1.63.1).
