@@ -36,6 +36,11 @@ with the section names of Conventional Changelog. The project follows
   `chargingstation.Event` has the new field `Free` for such an event. A store
   must keep it. An event that an older version stored still loads.
   ([#100](https://github.com/evcorehq/ocpp201/issues/100))
+- A trigger for one EVSE also gets free when the event that names another
+  EVSE for the transaction ends a trigger for every EVSE. Before, the event
+  from before the status Pending kept the trigger, and the event that the
+  trigger asked for got `SecurityError` (B02.FR.02).
+  ([#105](https://github.com/evcorehq/ocpp201/issues/105))
 - A trigger that gets free is also free for the events that came in between.
   An event that a Charging Station sent before the status Pending holds the
   trigger of an EVSE until its transaction names another EVSE. Before, an

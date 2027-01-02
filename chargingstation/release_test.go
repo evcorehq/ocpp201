@@ -45,10 +45,13 @@ func TestChargingStation_Sent_eventBetweenLeavesOtherEVSE(t *testing.T) {
 	}
 }
 
-// The transactions of [newerTrigger].
+// The transactions of [newerTrigger], and what the tests say.
 const (
-	olderTx = "T1"
-	heldTx  = "T2"
+	olderTx      = "T1"
+	heldTx       = "T2"
+	firstMayNot  = "the first EVSE may not send: %+v"
+	secondMayNot = "the second EVSE may not send: %+v"
+	notAgain     = "the event may not go again: %+v"
 )
 
 // onConnector returns the message with the connector.
@@ -156,7 +159,7 @@ func keepsOlderEvent(t *testing.T, station chargingstation.ChargingStation) {
 	}
 
 	if !station.MaySend(numbered(lastTx, seqNo, new(int32(firstEvse)))) {
-		t.Errorf("the first EVSE may not send: %+v", station.Triggered())
+		t.Errorf(firstMayNot, station.Triggered())
 	}
 }
 
@@ -223,7 +226,7 @@ func TestChargingStation_MaySend_freeAgainAfterOtherEvent(t *testing.T) {
 	last := numbered(secondTx, nextSeqNo, two)
 
 	if !station.MaySend(last) {
-		t.Errorf("the second EVSE may not send: %+v", station.Triggered())
+		t.Errorf(secondMayNot, station.Triggered())
 	}
 
 	station = sendsAll(t, asksForEvents(t, station, []*int32{four}),
@@ -300,7 +303,7 @@ func TestChargingStation_MaySend_freeAfterEventsWent(t *testing.T) {
 		[]*int32{two}), []chargingstation.Message{numbered("T3", seqNo, nil)})
 
 	if !station.MaySend(numbered(heldTx, nextSeqNo, two)) {
-		t.Errorf("the second EVSE may not send: %+v", station.Triggered())
+		t.Errorf(secondMayNot, station.Triggered())
 	}
 }
 
@@ -335,7 +338,7 @@ func TestChargingStation_Sent_freeEventGivesWay(t *testing.T) {
 		[]chargingstation.Message{numbered(heldTx, nextSeqNo, two)})
 
 	if !station.MaySend(taken) {
-		t.Errorf("the event may not go again: %+v", station.Triggered())
+		t.Errorf(notAgain, station.Triggered())
 	}
 
 	if station.MaySend(numbered("T4", seqNo, two)) {
@@ -373,7 +376,7 @@ func TestChargingStation_Sent_freeEventGivesWayToOwnTransaction(t *testing.T) {
 		[]chargingstation.Message{numbered(heldTx, third, two)})
 
 	if !station.MaySend(taken) {
-		t.Errorf("the event may not go again: %+v", station.Triggered())
+		t.Errorf(notAgain, station.Triggered())
 	}
 
 	if station.MaySend(numbered(lastTx, seqNo, two)) {
@@ -382,6 +385,83 @@ func TestChargingStation_Sent_freeEventGivesWayToOwnTransaction(t *testing.T) {
 	}
 
 	if !station.MaySend(numbered(lastTx, seqNo, one)) {
-		t.Errorf("the first EVSE may not send: %+v", station.Triggered())
+		t.Errorf(firstMayNot, station.Triggered())
+	}
+}
+
+// The event that names the EVSE of its transaction can also be one that
+// ends an instruction for every EVSE, which the first message of an accepted
+// Charging Station does. An earlier event of that transaction that needed
+// no instruction then leaves the trigger of another EVSE too (B02.FR.02).
+// The event that ended the instruction can come again (E13.FR.02), and no
+// other event of its EVSE gets a place (B02.FR.09).
+func TestChargingStation_Sent_endingEventLeavesOtherEVSE(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse = 1, 2
+		seqNo, nextSeqNo      = 1, 2
+		lastTx                = "T3"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+	ending := numbered(heldTx, nextSeqNo, two)
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{nil}),
+		[]chargingstation.Message{ending})
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if !station.MaySend(numbered(lastTx, seqNo, one)) {
+		t.Errorf(firstMayNot, station.Triggered())
+	}
+
+	if !station.MaySend(ending) {
+		t.Errorf(notAgain, station.Triggered())
+	}
+
+	if station.MaySend(numbered(lastTx, seqNo, two)) {
+		t.Errorf("the second EVSE may send: %+v", station.Triggered())
+	}
+}
+
+// The trigger that gets free by an event that ends an instruction for every
+// EVSE is also free for an event that came in between. So the trigger that
+// kept that event can ask for another one (B02.FR.02).
+func TestChargingStation_Sent_endingEventFreesForEventBetween(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse = 1, 2
+		seqNo, nextSeqNo      = 1, 2
+		lastTx                = "T3"
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+
+	station := sendsAll(t, asksForEvents(t, boot(t,
+		chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted,
+	), []*int32{one}),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{two}),
+		[]chargingstation.Message{numbered(olderTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t, station, []*int32{nil}),
+		[]chargingstation.Message{numbered(heldTx, nextSeqNo, two)})
+	station = boot(t, station, types.RegistrationStatusEnumTypePending)
+
+	if !station.MaySend(numbered(lastTx, seqNo, two)) {
+		t.Errorf(secondMayNot, station.Triggered())
+	}
+
+	station = sendsAll(t, station,
+		[]chargingstation.Message{numbered(lastTx, seqNo, two)})
+
+	if station.MaySend(numbered("T4", seqNo, one)) {
+		t.Errorf("a third event may go: %+v", station.Triggered())
 	}
 }
