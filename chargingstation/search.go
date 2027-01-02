@@ -33,11 +33,23 @@ func (i Instruction) tried(event Event) []Event {
 // be on any EVSE: the search is about the other events only. See [Event.Free].
 //
 // The Charging Station decides how long the search is, so it has at most
-// maxSearch steps. After those, the event counts as not asked for.
+// maxSearch steps. It takes the transactions in the order of their first
+// events. When the steps run out, it starts once more, with the transaction
+// that has the most events first: see [mostFirst]. After those steps too, the
+// event counts as not asked for.
 func onOneEVSE(triggered []Instruction) bool {
-	search := search{left: maxSearch}
+	inOrder, count := bound(triggered)
 
-	return search.finds(triggered, bound(triggered), noEVSE)
+	first := search{left: maxSearch}
+	if first.finds(triggered, transactionsOf(inOrder), noEVSE) {
+		return true
+	}
+
+	// A search with a step left tried every EVSE: there is no way.
+	second := search{left: maxSearch}
+
+	return first.left == none &&
+		second.finds(triggered, mostFirst(inOrder, count), noEVSE)
 }
 
 // search looks for the EVSE of each transaction that is on the EVSE of an
@@ -102,11 +114,12 @@ func evsesOf(
 	return evses
 }
 
-// bound returns the transactions that must be on the EVSE of an instruction
-// for one EVSE: they have more than one event, none of them names an EVSE, and
-// they do not all fit in the instructions for every EVSE. The one with the
-// most events comes first: see [mostFirst].
-func bound(triggered []Instruction) []string {
+// bound returns one event of each transaction that must be on the EVSE of an
+// instruction for one EVSE: it has more than one event, none of them names an
+// EVSE, and they do not all fit in the instructions for every EVSE. The
+// transactions are in the order of their first events. It also returns the
+// number of events of each transaction, by the key of its events.
+func bound(triggered []Instruction) ([]Event, map[string]int) {
 	every := newOwners(slices.DeleteFunc(
 		slices.Clone(triggered), func(kept Instruction) bool {
 			return kept.Once
@@ -132,18 +145,24 @@ func bound(triggered []Instruction) []string {
 		}
 	}
 
-	return mostFirst(found, count)
+	return found, count
 }
 
 // mostFirst returns the transactions of the events, the one with the most
 // events first. count has the number of events of each transaction, by the
 // key of its events. A transaction with more events has fewer EVSEs to be
-// on, so the search finds the EVSE of each one in fewer steps.
+// on, so this order often needs fewer steps when the EVSEs differ.
 func mostFirst(events []Event, count map[string]int) []string {
-	slices.SortStableFunc(events, func(event, other Event) int {
+	sorted := slices.Clone(events)
+	slices.SortStableFunc(sorted, func(event, other Event) int {
 		return count[other.key()] - count[event.key()]
 	})
 
+	return transactionsOf(sorted)
+}
+
+// transactionsOf returns the transaction of each event.
+func transactionsOf(events []Event) []string {
 	transactions := make([]string, len(events))
 	for index, event := range events {
 		transactions[index] = event.TransactionId

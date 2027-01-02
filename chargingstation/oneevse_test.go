@@ -10,6 +10,9 @@ import (
 	"github.com/evcorehq/ocpp201j"
 )
 
+// transactionPrefix starts the transactionId of a transaction with a number.
+const transactionPrefix = "T"
+
 // numbered returns an event of the transaction with the seqNo. It names the
 // EVSE only when evseId is not nil.
 func numbered(
@@ -216,10 +219,11 @@ func TestChargingStation_Trigger_fullKeepsEvents(t *testing.T) {
 	}
 }
 
-// The search for the EVSE of each transaction starts with the transaction
-// that has the most events: it has the fewest EVSEs to be on. So a
-// transaction with three events finds the only EVSE with three triggers,
-// also after five transactions with two events each (B02.FR.02).
+// When the search for the EVSE of each transaction runs out of steps, a
+// second one starts with the transaction that has the most events: it has
+// the fewest EVSEs to be on. So a transaction with three events finds the
+// only EVSE with three triggers, also after five transactions with two
+// events each (B02.FR.02).
 func TestChargingStation_MaySend_mostEventsFirst(t *testing.T) {
 	t.Parallel()
 
@@ -240,7 +244,7 @@ func TestChargingStation_MaySend_mostEventsFirst(t *testing.T) {
 	station := askedForEvents(t, asked)
 
 	for transaction := range evses {
-		transactionId := "T" + strconv.Itoa(transaction+widest)
+		transactionId := transactionPrefix + strconv.Itoa(transaction+widest)
 		station = sendsAll(t, station, []chargingstation.Message{
 			numbered(transactionId, seqNo, nil),
 			numbered(transactionId, nextSeqNo, nil),
@@ -250,4 +254,72 @@ func TestChargingStation_MaySend_mostEventsFirst(t *testing.T) {
 	if !station.MaySend(numbered(lastTx, lastSeqNo, nil)) {
 		t.Error("the transaction with three events may not send the third")
 	}
+}
+
+// The first search takes the transactions in the order of their first
+// events. So the transactions of the Charging Station can fill every EVSE to
+// its last trigger when they come in an order that fits: each pair of EVSEs
+// takes transactions with 6, 2 and 2 events and with 5, 3 and 2 events. The
+// Charging Station may send each of those events (B02.FR.02). A search that
+// starts with the transaction that has the most events runs out of steps
+// here.
+func TestChargingStation_MaySend_inOrderOfArrival(t *testing.T) {
+	t.Parallel()
+
+	const (
+		evses, triggersOfEach  = 6, 10
+		most, more, some, few  = 6, 5, 3, 2
+		rounds, transactionsOf = 3, 6
+	)
+
+	station := askedForEvents(t, timesEach(evses, triggersOfEach))
+
+	for round := range rounds {
+		station = sendsTransactions(
+			t, station, round*transactionsOf,
+			[]int32{most, few, few, more, some, few},
+		)
+	}
+}
+
+// timesEach returns each EVSE from 1 to evses, each of them times times.
+func timesEach(evses int32, times int) []*int32 {
+	const firstEvse, empty = 1, 0
+
+	asked := make([]*int32, empty, int(evses)*times)
+
+	for evseId := int32(firstEvse); evseId <= evses; evseId++ {
+		for range times {
+			asked = append(asked, new(evseId))
+		}
+	}
+
+	return asked
+}
+
+// sendsTransactions returns the Charging Station after it sent the events of
+// one new transaction for each count, with as many events as the count says
+// and without an EVSE. after is the number of transactions before them. The
+// test fails when the Charging Station may not send one of the events.
+func sendsTransactions(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+	after int,
+	counts []int32,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	const firstSeqNo = 1
+
+	for index, events := range counts {
+		transactionId := transactionPrefix + strconv.Itoa(after+index)
+
+		for seqNo := int32(firstSeqNo); seqNo <= events; seqNo++ {
+			station = sendsAll(t, station, []chargingstation.Message{
+				numbered(transactionId, seqNo, nil),
+			})
+		}
+	}
+
+	return station
 }

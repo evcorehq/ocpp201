@@ -47,7 +47,9 @@ func TestSearch_finds_noStepLeft(t *testing.T) {
 
 	triggered := twoEvents(evse)
 
-	transactions := bound(triggered)
+	inOrder, _ := bound(triggered)
+
+	transactions := transactionsOf(inOrder)
 	if len(transactions) != one {
 		t.Fatalf("bound = %v, want one transaction", transactions)
 	}
