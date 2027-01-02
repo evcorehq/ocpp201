@@ -31,11 +31,15 @@ type fallbackFunc[Q ocpp201j.RequestPayload, R ocpp201j.ResponsePayload] func(
 func decisions() map[ocpp201j.Action]handler {
 	return map[ocpp201j.Action]handler{
 		ocpp201j.ActionGet15118EVCertificate: handle(
-			askOr(decider.Decider.Get15118EVCertificate, noContract),
+			askOr(fitting(
+				decider.Decider.Get15118EVCertificate, contractRules()...,
+			), noContract),
 			saveNothing,
 		),
 		ocpp201j.ActionGetCertificateStatus: handle(
-			askOr(decider.Decider.GetCertificateStatus, noCertificateStatus),
+			askOr(fitting(
+				decider.Decider.GetCertificateStatus, ocspRules()...,
+			), noCertificateStatus),
 			saveNothing,
 		),
 		ocpp201j.ActionNotifyEVChargingNeeds: handle(

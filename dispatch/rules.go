@@ -94,6 +94,8 @@ func callChecks() map[ocpp201j.Action]callCheck {
 		ocpp201j.ActionRequestStartTransaction: checked(checkStart),
 		ocpp201j.ActionSendLocalList:           obeys(localListRules()...),
 		ocpp201j.ActionSetChargingProfile:      checked(checkSetProfile),
+		ocpp201j.ActionSetDisplayMessage:       obeys(displayRules()...),
+		ocpp201j.ActionSetNetworkProfile:       obeys(networkRules()...),
 		ocpp201j.ActionSetVariables:            obeys(variableRules()...),
 		ocpp201j.ActionTriggerMessage:          obeys(triggerRules()...),
 		ocpp201j.ActionUnpublishFirmware:       obeys(unpublishRules()...),

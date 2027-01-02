@@ -24,6 +24,21 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- The CSMS no longer sends a language that is no language tag of RFC 5646, such
+  as `en_US`, or a message with format URI whose content is no URI (C01.FR.17,
+  O01.FR.17 and O02.FR.12; Enumerations, section 3.51). `Dispatcher.Sending`
+  refuses the request, and an answer of the Decider counts as no answer.
+  ([#74](https://github.com/evcorehq/ocpp201/issues/74))
+- An answer to GetCertificateStatus whose `ocspResult` is no OCSPResponse, DER
+  and then base64 encoded, counts as no answer. The Charging Station gets
+  status Failed (M06.FR.08 and M06.FR.09). The same holds for status Accepted
+  with an OCSPResponse that is only an error (M06.FR.04).
+  ([#75](https://github.com/evcorehq/ocpp201/issues/75))
+- `Dispatcher.Sending` refuses an `ocppCsmsUrl` without the scheme of a URL, and
+  a firmware signature that is not base64 encoded (Datatypes, sections 2.35 and
+  2.24). An `exiResponse` that is not base64 encoded counts as no answer
+  (Messages, section 1.16.2).
+  ([#76](https://github.com/evcorehq/ocpp201/issues/76))
 - The CSMS reads an integer such as `1.0` or `1e0` in the message of a pending
   station, and in the answer to a request for variables or monitors. Before, it
   answered SecurityError to a message that it had asked for (B02.FR.02), and
