@@ -198,6 +198,7 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 
 	var fields struct {
 		RequestId   *number `json:"requestId"`
+		SeqNo       *number `json:"seqNo"`
 		EvseId      *number `json:"evseId"`
 		ConnectorId *number `json:"connectorId"`
 		Evse        evse    `json:"evse"`
@@ -219,6 +220,7 @@ func messageOf(call ocpp201j.Call) (chargingstation.Message, bool) {
 
 		CertificateType: fields.CertificateType,
 		TransactionId:   fields.TransactionInfo.Id,
+		SeqNo:           (*int32)(fields.SeqNo),
 	}, !fields.Tbc
 }
 
@@ -344,7 +346,7 @@ func certificateOf(trigger types.MessageTriggerEnumType) (
 func everyMessage(action ocpp201j.Action) chargingstation.Message {
 	return chargingstation.Message{
 		Action: action, RequestId: nil, EvseId: nil, ConnectorId: nil,
-		CertificateType: "", TransactionId: nil,
+		CertificateType: "", TransactionId: nil, SeqNo: nil,
 	}
 }
 
