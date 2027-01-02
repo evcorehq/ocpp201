@@ -26,6 +26,14 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- Only the Variable `BasicAuthPassword` of the Component `SecurityCtrlr`, each
+  without an instance, is the password of the Charging Station. Before, a
+  Variable of that name in a Component with an instance or an EVSE counted too,
+  and the package `credentials` read only the first one. So the CSMS could keep
+  the old password after the Charging Station accepted the new one (A01.FR.03).
+  `credentials.Sending` also refuses a request that sets the password twice
+  (B05.FR.13).
+  ([#98](https://github.com/evcorehq/ocpp201/issues/98))
 - A pending Charging Station no longer costs more with each
   TransactionEventRequest that a trigger asked for. An instruction keeps an
   event only when it can be the one that asked for it, and the instructions

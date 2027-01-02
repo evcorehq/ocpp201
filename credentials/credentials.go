@@ -21,8 +21,13 @@ const (
 	basicAuthPassword = "BasicAuthPassword"
 )
 
-// notFound is the index that slices.IndexFunc returns when nothing matches.
-const notFound = -1
+// noPassword and onePassword count the passwords of a SetVariablesRequest, and
+// onlyPassword is the index of the only one.
+const (
+	noPassword   = 0
+	onePassword  = 1
+	onlyPassword = 0
+)
 
 // ErrInvalidValue reports a password or a security profile that the spec does
 // not allow. The CALL is not sent.
@@ -76,8 +81,13 @@ type Store interface {
 // each CALL of the CSMS, before the CALL goes out. For a signed CALL, call it
 // with the normal message in it, from ocpp201j.ExtractSigned. It returns
 // [ErrInvalidValue], so that the CALL is not sent, for a password that is not
-// a passwordString of 16 to 64 characters (A00.FR.205), and for a security
-// profile that is not 0 to 3.
+// a passwordString of 16 to 64 characters (A00.FR.205), for a request that sets
+// the password twice (B05.FR.13), and for a security profile that is not 0 to
+// 3.
+//
+// The password is the Variable BasicAuthPassword of the Component
+// SecurityCtrlr, each without an instance. A Variable of that name in another
+// Component, or with an instance, changes no credentials.
 func Sending(store Store) func(
 	ctx context.Context,
 	identity ocpp201j.ChargingStationIdentity,
@@ -113,17 +123,28 @@ func proposePassword(
 		return fmt.Errorf("credentials: SetVariablesRequest: %w", err)
 	}
 
-	data := request.SetVariableData()
+	data := slices.DeleteFunc(
+		slices.Clone(request.SetVariableData()),
+		func(one types.SetVariableDataType) bool {
+			return !isPassword(
+				one.Component(), one.Variable(), one.AttributeType(),
+			)
+		},
+	)
 
-	index := slices.IndexFunc(data, func(one types.SetVariableDataType) bool {
-		return isPassword(one.Component(), one.Variable(), one.AttributeType())
-	})
-	if index == notFound {
+	switch len(data) {
+	case noPassword:
 		return nil
+	case onePassword:
+	default:
+		return fmt.Errorf(
+			"%w: BasicAuthPassword: must be there once (B05.FR.13)",
+			ErrInvalidValue,
+		)
 	}
 
 	hash, err := ocppsecurity.HashBasicAuthPassword(
-		data[index].AttributeValue().Value(),
+		data[onlyPassword].AttributeValue().Value(),
 	)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrInvalidValue, err)
@@ -288,14 +309,23 @@ func endOfProfile(store Store, result ocpp201j.CallResult) endFunc {
 	}
 }
 
-// isPassword reports whether the value is the password that the station uses.
-// attributeType is Actual when it is absent.
+// isPassword reports whether the value is the password that the station uses:
+// the Variable BasicAuthPassword of the Component SecurityCtrlr, each without
+// an instance, and not of an EVSE. attributeType is Actual when it is absent.
 func isPassword(
 	component types.ComponentType,
 	variable types.VariableType,
 	attribute *types.AttributeEnumType,
 ) bool {
 	return strings.EqualFold(component.Name().Value(), securityCtrlr) &&
+		component.Evse() == nil && isAbsent(component.Instance()) &&
 		strings.EqualFold(variable.Name().Value(), basicAuthPassword) &&
+		isAbsent(variable.Instance()) &&
 		(attribute == nil || *attribute == types.AttributeEnumTypeActual)
+}
+
+// isAbsent reports whether a Component or a Variable has no instance. An empty
+// string is none (B06.FR.15).
+func isAbsent(instance *types.IdentifierString50) bool {
+	return instance == nil || instance.Value() == ""
 }

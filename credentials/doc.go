@@ -3,9 +3,11 @@
 // cases A01 and A05).
 //
 // The CSMS sets the password with SetVariables, on the Variable
-// BasicAuthPassword of the Component SecurityCtrlr. It sets a higher security
-// profile with SetNetworkProfile, which the station uses once it connects with
-// the new network profile. The CSMS and the station must then agree on which
+// BasicAuthPassword of the Component SecurityCtrlr. Only that Variable counts:
+// one of the same name with an instance, or in a Component with an instance or
+// an EVSE, is another value. The CSMS sets a higher security profile with
+// SetNetworkProfile, which the station uses once it connects with the new
+// network profile. The CSMS and the station must then agree on which
 // credentials are right, also when an answer is lost. So a change has two
 // steps:
 //
