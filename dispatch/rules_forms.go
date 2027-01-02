@@ -5,6 +5,8 @@ import (
 	"encoding/asn1"
 	"encoding/base64"
 	"regexp"
+	"strings"
+	"unicode"
 )
 
 // languageTag is the form of a language tag (RFC 5646, section 2.1). It checks
@@ -22,6 +24,17 @@ var languageTag = regexp.MustCompile(`(?i)^(` +
 	// The old tags that fit in no other form, up to 8 characters.
 	`|i-(ami|bnn|hak|lux|mingo|navajo|pwn|tao|tay|tsu))$`,
 )
+
+// hasForm reports whether text has the form. The forms take both cases, and
+// then Go also takes two letters outside ASCII for an s and a k. So it refuses
+// every character outside ASCII first.
+func hasForm(form *regexp.Regexp, text string) bool {
+	isOutside := func(character rune) bool {
+		return character > unicode.MaxASCII
+	}
+
+	return !strings.ContainsFunc(text, isOutside) && form.MatchString(text)
+}
 
 // isBase64 reports whether text is base64 encoded.
 func isBase64(text string) bool {
