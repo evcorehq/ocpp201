@@ -30,6 +30,10 @@ const (
 	gotWant           = "%s: got %t, want %t"
 )
 
+// notAccepted is the Since of an instruction that the Charging Station has
+// not accepted yet, and of one that an older version stored.
+const notAccepted = 0
+
 //nolint:ireturn // Q is a type parameter, not an interface.
 func request[Q ocpp201j.RequestPayload](t *testing.T, text string) Q {
 	t.Helper()
@@ -89,7 +93,7 @@ func told(
 ) chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: messageId, Message: about(action, reportId),
-		Once: once, Accepted: false, Done: nil, Events: nil,
+		Once: once, Accepted: false, Done: nil, Events: nil, Since: notAccepted,
 	}
 }
 
@@ -311,7 +315,7 @@ func TestChargingStation_Sent_everyEVSEWhenAccepted(t *testing.T) {
 func everyEVSE() chargingstation.Instruction {
 	return chargingstation.Instruction{
 		MessageId: callId, Once: false, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 		Message: chargingstation.Message{
 			Action: ocpp201j.ActionMeterValues, RequestId: nil,
 			EvseId: nil, ConnectorId: nil,
@@ -342,12 +346,12 @@ func TestChargingStation_MaySend_connector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending)
 	station := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(new(one), new(two)),
-		Once: true, Accepted: false, Done: nil, Events: nil,
+		Once: true, Accepted: false, Done: nil, Events: nil, Since: notAccepted,
 	})
 	every := accepted(t, pending, chargingstation.Instruction{
 		MessageId: callId, Message: status(nil, nil),
 		Once: false, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 	})
 
 	for name, test := range map[string]struct {
@@ -932,7 +936,7 @@ func TestChargingStation_Sent_keepsEventWhereItFits(t *testing.T) {
 		station = sendsAll(t, accepted(t, station, chargingstation.Instruction{
 			Message: event("", nil), MessageId: strconv.Itoa(poll),
 			Once: false, Accepted: false,
-			Done: nil, Events: nil,
+			Done: nil, Events: nil, Since: notAccepted,
 		}), []chargingstation.Message{sent})
 	}
 
@@ -950,48 +954,6 @@ func TestChargingStation_Sent_keepsEventWhereItFits(t *testing.T) {
 
 	if station.MaySend(next) {
 		t.Errorf("a fourth event may go: %+v", station.Triggered())
-	}
-}
-
-// A Charging Station can send an event of each transaction for an instruction
-// for every EVSE, and the CSMS does not know how many it has. The instructions
-// keep the last events only, so that a Charging Station that is not accepted
-// cannot make the CSMS keep more with each event. None is refused for it.
-func TestChargingStation_Sent_keepsLastEvents(t *testing.T) {
-	t.Parallel()
-
-	const (
-		limit, seqNo = 256, 1
-		// sent is more than the events that the instructions keep.
-		sent = 300
-		// oldest and newest are the first and the last event.
-		oldest, newest = 0, sent - 1
-		// firstKept and lastKept are the transactions of the first and the
-		// last event that the instruction still keeps, and last is the index of
-		// the latter.
-		firstKept, lastKept, last = "T44", "T299", limit - 1
-	)
-
-	messages := make([]chargingstation.Message, sent)
-	for index := range messages {
-		messages[index] = event("T"+strconv.Itoa(index), nil)
-		messages[index].SeqNo = new(int32(seqNo))
-	}
-
-	station := sendsAll(t, askedForEvents(t, []*int32{nil}), messages)
-
-	for _, kept := range station.Triggered() {
-		if len(kept.Events) != limit ||
-			kept.Events[oldest].TransactionId != firstKept ||
-			kept.Events[last].TransactionId != lastKept {
-			t.Errorf("kept %d events, want the last %d: %+v",
-				len(kept.Events), limit, kept.Events)
-		}
-	}
-
-	if !station.MaySend(messages[oldest]) ||
-		!station.MaySend(messages[newest]) {
-		t.Errorf("an event may not go again: %+v", station.Triggered())
 	}
 }
 
@@ -1128,7 +1090,7 @@ func TestChargingStation_MaySend_repeatNamesOtherConnector(t *testing.T) {
 		types.RegistrationStatusEnumTypePending,
 	), chargingstation.Instruction{
 		Message: asked, MessageId: "connector", Once: true, Accepted: false,
-		Done: nil, Events: nil,
+		Done: nil, Events: nil, Since: notAccepted,
 	}), []chargingstation.Message{sent})
 
 	other := sent
@@ -1268,7 +1230,7 @@ func asksForEvents(
 			Message:   event("", evseId),
 			MessageId: strconv.Itoa(index),
 			Once:      evseId != nil, Accepted: false,
-			Done: nil, Events: nil,
+			Done: nil, Events: nil, Since: notAccepted,
 		})
 	}
 

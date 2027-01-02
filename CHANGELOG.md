@@ -26,6 +26,42 @@ with the section names of Conventional Changelog. The project follows
 
 ### Bug Fixes
 
+- `chargingstation.ChargingStation.MaySend` holds a transaction to one EVSE.
+  Before, a pending Charging Station with triggers for EVSE 1 and 2 could send
+  two events of one transaction, when those left out the EVSE (E01.FR.16). The
+  second one got an answer, and the event of the other EVSE got
+  `SecurityError` (B02.FR.09, B02.FR.02). An event that the Charging Station
+  sent before the status Pending no longer uses up the trigger for another
+  EVSE than the one that its transaction names later. The search for the
+  EVSE of each transaction has at most 1,024 steps, first with the
+  transactions in the order in which they joined the search, then with the
+  one that has the most events first. Some cases with dozens of triggers need
+  more, and their event is refused: the CSMS cannot check it.
+  `chargingstation.Event` has the new field `Free` for such an event. A store
+  must keep it. An event that an older version stored still loads.
+  ([#100](https://github.com/evcorehq/ocpp201/issues/100))
+- A trigger for one EVSE also gets free when the event that names another
+  EVSE for the transaction ends a trigger for every EVSE. Before, the event
+  from before the status Pending kept the trigger, and the event that the
+  trigger asked for got `SecurityError` (B02.FR.02).
+  ([#105](https://github.com/evcorehq/ocpp201/issues/105))
+- A trigger that gets free is also free for the events that came in between.
+  An event that a Charging Station sent before the status Pending holds the
+  trigger of an EVSE until its transaction names another EVSE. Before, an
+  event that came in between could not move to that trigger, so the event
+  that the other trigger asked for got `SecurityError` (B02.FR.02). The
+  trigger takes every event since the Charging Station accepted it. The
+  earlier event goes when an event that a trigger asked for has its last
+  place, so that one can still come again (E13.FR.02).
+  `chargingstation.Instruction` has the new field `Since` for that. A store
+  must keep it. An instruction that an older version stored still loads: it
+  takes only the events after the one that held it.
+  ([#104](https://github.com/evcorehq/ocpp201/issues/104))
+- The instructions of a pending Charging Station keep every event that they
+  may have asked for. The limit of 256 events, which no release has, forgot
+  the oldest ones, so a transaction could send a second event for a trigger
+  for every EVSE (B02.FR.09).
+  ([#101](https://github.com/evcorehq/ocpp201/issues/101))
 - Only the Variable `BasicAuthPassword` of the Component `SecurityCtrlr`, each
   without an instance, is the password of the Charging Station. Before, a
   Variable of that name in a Component with an instance or an EVSE counted too,
@@ -34,13 +70,16 @@ with the section names of Conventional Changelog. The project follows
   `credentials.Sending` also refuses a request that sets the password twice
   (B05.FR.13).
   ([#98](https://github.com/evcorehq/ocpp201/issues/98))
-- A pending Charging Station no longer costs more with each
-  TransactionEventRequest that a trigger asked for. An instruction keeps an
-  event only when it can be the one that asked for it, and the instructions
-  that are not over keep the last 256 events. Before, 64 triggers for the
-  events of 4 transactions cost 366 ms for each message and 395 KB for the
-  Charging Station. Now they cost less than 2 ms and 17 KB. A Charging Station
-  that sends only what the CSMS asked for gets the same answers.
+- The search for the place of an event of a pending Charging Station no
+  longer grows with each TransactionEventRequest that a trigger asked for. An
+  instruction keeps an event only when it can be the one that asked for it,
+  and the events that can have one place only stay out of the search. Before,
+  64 triggers for the events of 4 transactions cost 366 ms for each message
+  and 395 KB for the Charging Station. Now they cost less than 2 ms and 17 KB.
+  The kept events still add up: the state of a pending Charging Station, and
+  the time to read it, grow with the events that it sends for its triggers. A
+  Charging Station that sends only what the CSMS asked for gets the same
+  answers.
   ([#95](https://github.com/evcorehq/ocpp201/issues/95))
 - `chargingstation.ChargingStation.MaySend` allows a repeat of a
   TransactionEventRequest that a trigger asked for. A pending Charging Station

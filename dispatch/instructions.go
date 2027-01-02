@@ -150,6 +150,10 @@ func (d *Dispatcher) run(
 	return nil, fault
 }
 
+// notAccepted is the Since of an instruction that the Charging Station has
+// not accepted yet.
+const notAccepted = 0
+
 // reopenTimeout is how long the Dispatcher waits for the store to open an
 // instruction again.
 const reopenTimeout = 5 * time.Second
@@ -260,7 +264,7 @@ func askedFor(call ocpp201j.Call) (chargingstation.Instruction, bool) {
 		Message:   everyMessage(ocpp201j.ActionNotifyReport),
 		Once:      false,
 		Accepted:  false,
-		Done:      nil, Events: nil,
+		Done:      nil, Events: nil, Since: notAccepted,
 	}
 
 	//nolint:exhaustive // Every other Action asks for no message.
