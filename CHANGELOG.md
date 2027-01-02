@@ -12,8 +12,8 @@ with the section names of Conventional Changelog. The project follows
 
 - `store.Store` has the new method `Transaction`, which returns a transaction
   with its events. `memstore.Store` has it already. The Dispatcher reads the
-  transaction of a TransactionEventRequest without an EVSE, when the Charging
-  Station is pending.
+  transaction of a TransactionEventRequest, when the Charging Station is
+  pending.
   ([#103](https://github.com/evcorehq/ocpp201/issues/103))
 - `chargingstation.Instruction` has the new field `Events`, a slice of
   `chargingstation.Event`, and `chargingstation.Message` has `TransactionId`. A
