@@ -208,7 +208,7 @@ func variableRules() []rule[setvariables.Request] {
 			"attributeType twice (B05.FR.13)",
 	}, {
 		setsForbiddenIdentity,
-		"setVariableData: Identity must have at most 48 characters of " +
+		"setVariableData: Identity must have 1 to 48 characters of " +
 			"identifierString and no colon (Part 4, section 3.1.1)",
 	}}
 }
