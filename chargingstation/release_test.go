@@ -3,6 +3,7 @@
 package chargingstation_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/evcorehq/ocpp201/chargingstation"
@@ -231,5 +232,74 @@ func TestChargingStation_MaySend_freeAgainAfterOtherEvent(t *testing.T) {
 	if !station.MaySend(last) {
 		t.Errorf("the second EVSE may not send after another event: %+v",
 			station.Triggered())
+	}
+}
+
+// fullOfBeats returns the Charging Station with 63 instructions: it got
+// triggers for a Heartbeat until the instructions that are over went, and
+// then it sent one Heartbeat.
+func fullOfBeats(
+	t *testing.T,
+	station chargingstation.ChargingStation,
+) chargingstation.ChargingStation {
+	t.Helper()
+
+	const (
+		beats = 63
+		last  = beats - 1
+	)
+
+	for call := range beats {
+		station = station.Trigger(told(
+			strconv.Itoa(call), ocpp201j.ActionHeartbeat, true,
+		))
+	}
+
+	station, changed := station.Accept(strconv.Itoa(last))
+	if !changed {
+		t.Fatal("the last Heartbeat is not accepted")
+	}
+
+	return sendsAll(t, station, []chargingstation.Message{
+		about(ocpp201j.ActionHeartbeat, reportId),
+	})
+}
+
+// The number of an event is never lower than the Since of an instruction
+// that the Charging Station still has, also when the events with higher
+// numbers went with their instructions. So a trigger that gets free still
+// takes the event that came in between (B02.FR.02).
+func TestChargingStation_MaySend_freeAfterEventsWent(t *testing.T) {
+	t.Parallel()
+
+	const (
+		firstEvse, secondEvse, goneEvse = 1, 2, 3
+		seqNo, nextSeqNo                = 1, 2
+		// gone is the number of events that go with their instructions.
+		gone = 3
+	)
+
+	one, two := new(int32(firstEvse)), new(int32(secondEvse))
+
+	station := boot(t, chargingstation.New(ocpp201j.ChargingStationIdentity{}),
+		types.RegistrationStatusEnumTypeAccepted)
+
+	for index := range int32(gone) {
+		evseId := new(goneEvse + index)
+		station = sendsAll(t, asksForEvents(t, station, []*int32{evseId}),
+			[]chargingstation.Message{
+				numbered("gone"+strconv.Itoa(int(index)), seqNo, evseId),
+			})
+	}
+
+	station = sendsAll(t,
+		fullOfBeats(t, asksForEvents(t, station, []*int32{one})),
+		[]chargingstation.Message{numbered(heldTx, seqNo, nil)})
+	station = sendsAll(t, asksForEvents(t,
+		boot(t, station, types.RegistrationStatusEnumTypePending),
+		[]*int32{two}), []chargingstation.Message{numbered("T3", seqNo, nil)})
+
+	if !station.MaySend(numbered(heldTx, nextSeqNo, two)) {
+		t.Errorf("the second EVSE may not send: %+v", station.Triggered())
 	}
 }

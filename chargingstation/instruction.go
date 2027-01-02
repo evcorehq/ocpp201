@@ -95,9 +95,11 @@ type Instruction struct {
 	Accepted bool `json:"accepted"`
 	// Since is the number of the first [Event] that can be the answer: the
 	// one that the next event of the Charging Station got when it accepted
-	// the instruction. [ChargingStation.Accept] sets it. It is 0 for an
-	// instruction that an older version stored. Then an instruction that
-	// gets free again takes only the events after the one that held it.
+	// the instruction. [ChargingStation.Accept] sets it. No later event gets
+	// a lower number as long as the Charging Station has the instruction. It
+	// is 0 for an instruction that an older version stored. Then an
+	// instruction that gets free again takes only the events after the one
+	// that held it.
 	Since int `json:"since,omitempty"`
 	// Done holds the EVSEs whose message came, when the CALL asks for one
 	// message of every EVSE. A message that names no EVSE is not in it.

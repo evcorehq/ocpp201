@@ -171,9 +171,16 @@ func evseOf(triggered []Instruction, transactionId string) *int32 {
 	return oldest.EvseId
 }
 
-// nextNumber returns a number that is higher than the one of every event.
+// nextNumber returns a number that is higher than the one of every event, and
+// not lower than the Since of an instruction. The events can go with their
+// instructions while another instruction stays. An event that comes after
+// that must still count for the one that stays: see [Instruction.Since].
 func nextNumber(triggered []Instruction) int {
 	number := one
+
+	for _, kept := range triggered {
+		number = max(number, kept.Since)
+	}
 
 	for _, event := range keptIn(triggered) {
 		number = max(number, event.Number+one)
